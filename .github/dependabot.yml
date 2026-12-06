@@ -1,0 +1,32 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+      time: "05:00"  # UTC 05:00 = 北京时间 13:00
+    labels: [ github_actions ]
+
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: daily
+      time: "05:00"  # UTC 05:00 = 北京时间 13:00
+    labels: [ dependencies ]
+    registries: "*"
+    ignore:
+      - dependency-name: "self.*"
+      # 不自动升级 Gradle Wrapper（gradle-wrapper.properties 中的发行版版本）
+      - dependency-name: "gradle"
+      - dependency-name: "gradle-wrapper"
+    cooldown:
+      exclude:
+        - "com.android.*"
+        - "com.google.*"
+        - "androidx.*"
+
+registries:
+  maven-google:
+    type: maven-repository
+    url: https://maven.google.com
