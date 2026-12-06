@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Batch löschen</string>
     <string name="title_batch_rename">Batch umbenennen</string>
     <string name="title_open_source_licenses">Open-Source-Lizenzen</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Datenbankliste</string>
+    <string name="label_current_database">Aktuell: %s</string>
+    <string name="label_select_database">Bitte Datenbank auswählen</string>
+    <string name="cd_database">Datenbank</string>
+    <string name="label_database">Datenbanken</string>
+    <string name="label_table_count">Tabellen (%d)</string>
+    <string name="hint_select_database">Wählen Sie links eine Datenbank aus</string>
+    <string name="label_no_tables">Keine Tabellen in dieser Datenbank</string>
+    <string name="msg_database_list_refreshed">Datenbankliste aktualisiert</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

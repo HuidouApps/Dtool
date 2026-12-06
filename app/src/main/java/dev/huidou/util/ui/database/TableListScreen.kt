@@ -39,6 +39,10 @@ fun TableListScreen(
     val dbClient = remember { UniversalDatabaseClient(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
+    val msgTableCreated = stringResource(R.string.msg_table_created)
+    val msgTableDeleted = stringResource(R.string.msg_table_deleted)
+    val msgDeleteFailed = stringResource(R.string.msg_delete_failed)
     
     var tables by remember { mutableStateOf<List<String>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -184,7 +188,7 @@ fun TableListScreen(
             onSuccess = {
                 loadTables()
                 scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_table_created))
+                    snackbarHostState.showSnackbar(msgTableCreated)
                 }
             }
         )
@@ -207,9 +211,9 @@ fun TableListScreen(
                         val success = dbClient.dropTable(dbName, tableName)
                         if (success) {
                             loadTables()
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_table_deleted))
+                            snackbarHostState.showSnackbar(msgTableDeleted)
                         } else {
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_delete_failed))
+                            snackbarHostState.showSnackbar(msgDeleteFailed)
                         }
                     }
                     tableToDelete = null

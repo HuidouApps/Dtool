@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Μαζική διαγραφή</string>
     <string name="title_batch_rename">Μαζική μετονομασία</string>
     <string name="title_open_source_licenses">Άδειες ανοιχτού κώδικα</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Λίστα βάσεων δεδομένων</string>
+    <string name="label_current_database">Τρέχουσα: %s</string>
+    <string name="label_select_database">Επιλέξτε βάση δεδομένων</string>
+    <string name="cd_database">Βάση δεδομένων</string>
+    <string name="label_database">Βάσεις δεδομένων</string>
+    <string name="label_table_count">Πίνακες (%d)</string>
+    <string name="hint_select_database">Επιλέξτε βάση δεδομένων από αριστερά</string>
+    <string name="label_no_tables">Δεν υπάρχουν πίνακες σε αυτή τη βάση δεδομένων</string>
+    <string name="msg_database_list_refreshed">Η λίστα βάσεων δεδομένων ανανεώθηκε</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

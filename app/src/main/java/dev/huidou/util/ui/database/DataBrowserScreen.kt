@@ -32,6 +32,11 @@ fun DataBrowserScreen(
     val dbClient = remember { UniversalDatabaseClient(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
+    val msgDataAddSuccess = stringResource(R.string.msg_data_add_success)
+    val msgDataUpdateSuccess = stringResource(R.string.msg_data_update_success)
+    val msgDataDeleted = stringResource(R.string.msg_data_deleted)
+    val msgDeleteFailed = stringResource(R.string.msg_delete_failed)
     
     var data by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var columns by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -148,7 +153,7 @@ fun DataBrowserScreen(
             onSuccess = {
                 scope.launch {
                     loadData()
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_data_add_success))
+                    snackbarHostState.showSnackbar(msgDataAddSuccess)
                 }
             }
         )
@@ -170,7 +175,7 @@ fun DataBrowserScreen(
             onSuccess = {
                 scope.launch {
                     loadData()
-                    snackbarHostState.showSnackbar(context.getString(R.string.msg_data_update_success))
+                    snackbarHostState.showSnackbar(msgDataUpdateSuccess)
                 }
             }
         )
@@ -200,9 +205,9 @@ fun DataBrowserScreen(
                             )
                             if (success) {
                                 loadData()
-                                snackbarHostState.showSnackbar(context.getString(R.string.msg_data_deleted))
+                                snackbarHostState.showSnackbar(msgDataDeleted)
                             } else {
-                                snackbarHostState.showSnackbar(context.getString(R.string.msg_delete_failed))
+                                snackbarHostState.showSnackbar(msgDeleteFailed)
                             }
                         }
                     }

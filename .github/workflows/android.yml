@@ -18,7 +18,7 @@ on:
 
 jobs:
   build:
-    name: Build App Module
+    name: Build Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -41,25 +41,36 @@ jobs:
       run: chmod +x gradlew
 
     - name: Decode Keystore
-      run: echo "${{ secrets.DEBUG_STORE }}" | base64 --decode > debug.keystore
+      run: echo "${{ secrets.SIGN_KEY_B64 }}" | base64 --decode > sign_key
 
-    # app 模块的 assemble 已依赖 database，一次构建即可产 APK
-    - name: Build Debug APK (app)
+    - name: Get app version
+      id: get_app_version
       run: |
-        ./gradlew :app:assembleDebug \
-          -Pandroid.injected.signing.store.file=$(pwd)/debug.keystore \
-          -Pandroid.injected.signing.store.password=${{ secrets.DEBUG_PASSD }} \
-          -Pandroid.injected.signing.key.alias=${{ secrets.DEBUG_ALIAS }} \
-          -Pandroid.injected.signing.key.password=${{ secrets.DEBUG_PASSD }}
+        # 读取基版本常量；实际 versionName 为 baseVersionName + git hash，APK 命名只用基版本
+        VERSION=$(sed -n 's/^val baseVersionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
+        if [ -z "$VERSION" ]; then
+          echo "::error::未能从 app/build.gradle.kts 解析 baseVersionName"
+          exit 1
+        fi
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+    # app 模块的 assemble 已依赖 database，一次构建即可产 APK；assembleRelease 同时执行 R8 与 lintVitalRelease
+    - name: Build Release APK (app)
+      run: |
+        ./gradlew :app:assembleRelease \
+          -Pandroid.injected.signing.store.file=$(pwd)/sign_key \
+          -Pandroid.injected.signing.store.password=${{ secrets.SIGN_KEY_PASSWD }} \
+          -Pandroid.injected.signing.key.alias=${{ secrets.SIGN_KEY_ALIAS }} \
+          -Pandroid.injected.signing.key.password=${{ secrets.SIGN_KEY_PASSWD }}
 
     - name: Rename APK
       run: |
-        mv build/app/outputs/apk/debug/*.apk build/app/outputs/apk/debug/DBTool-Debug.apk
+        mv build/app/outputs/apk/release/*.apk build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
 
-    - name: Upload app debug APK
+    - name: Upload app release APK
       uses: actions/upload-artifact@v4
       with:
-        name: DBTool-Debug.apk
-        path: build/app/outputs/apk/debug/DBTool-Debug.apk
+        name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
+        path: build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
         if-no-files-found: error
-        retention-days: 7
+        retention-days: 3

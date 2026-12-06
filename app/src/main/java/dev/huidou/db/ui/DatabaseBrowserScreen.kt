@@ -27,6 +27,8 @@ fun DatabaseBrowserScreen(
     onMenuClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    // 提前解析字符串资源，避免在事件回调中用 LocalContext 读取（配置变化时会失效）
+    val msgDatabaseListRefreshed = stringResource(R.string.msg_database_list_refreshed)
     
     var databases by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedDatabase by remember { mutableStateOf<String?>(null) }
@@ -70,7 +72,7 @@ fun DatabaseBrowserScreen(
                                 onClick = onMenuClick,
                                 onLongClick = {
                                     databases = getDatabaseList(context)
-                                    Toast.makeText(context, context.getString(R.string.msg_database_list_refreshed), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, msgDatabaseListRefreshed, Toast.LENGTH_SHORT).show()
                                 }
                             ),
                         contentAlignment = Alignment.Center

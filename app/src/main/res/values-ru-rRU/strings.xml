@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Пакетное удаление</string>
     <string name="title_batch_rename">Пакетное переименование</string>
     <string name="title_open_source_licenses">Лицензии с открытым кодом</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Список баз данных</string>
+    <string name="label_current_database">Текущая: %s</string>
+    <string name="label_select_database">Выберите базу данных</string>
+    <string name="cd_database">База данных</string>
+    <string name="label_database">Базы данных</string>
+    <string name="label_table_count">Таблицы (%d)</string>
+    <string name="hint_select_database">Выберите базу данных слева</string>
+    <string name="label_no_tables">В этой базе данных нет таблиц</string>
+    <string name="msg_database_list_refreshed">Список баз данных обновлён</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

@@ -179,4 +179,22 @@
     <string name="title_batch_delete">一括削除</string>
     <string name="title_batch_rename">一括名前変更</string>
     <string name="title_open_source_licenses">オープンソースライセンス</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">データベース一覧</string>
+    <string name="label_current_database">現在: %s</string>
+    <string name="label_select_database">データベースを選択してください</string>
+    <string name="cd_database">データベース</string>
+    <string name="label_database">データベース</string>
+    <string name="label_table_count">テーブル (%d)</string>
+    <string name="hint_select_database">左側からデータベースを選択してください</string>
+    <string name="label_no_tables">このデータベースにはテーブルがありません</string>
+    <string name="msg_database_list_refreshed">データベース一覧を更新しました</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

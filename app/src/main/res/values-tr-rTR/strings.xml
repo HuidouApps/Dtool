@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Toplu silme</string>
     <string name="title_batch_rename">Toplu yeniden adlandırma</string>
     <string name="title_open_source_licenses">Açık kaynak lisansları</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Veritabanı Listesi</string>
+    <string name="label_current_database">Geçerli: %s</string>
+    <string name="label_select_database">Lütfen bir veritabanı seçin</string>
+    <string name="cd_database">Veritabanı</string>
+    <string name="label_database">Veritabanları</string>
+    <string name="label_table_count">Tablolar (%d)</string>
+    <string name="hint_select_database">Soldan bir veritabanı seçin</string>
+    <string name="label_no_tables">Bu veritabanında tablo yok</string>
+    <string name="msg_database_list_refreshed">Veritabanı listesi yenilendi</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

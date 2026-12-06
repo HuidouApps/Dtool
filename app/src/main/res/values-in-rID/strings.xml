@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Hapus massal</string>
     <string name="title_batch_rename">Ganti nama massal</string>
     <string name="title_open_source_licenses">Lisensi sumber terbuka</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Daftar Basis Data</string>
+    <string name="label_current_database">Saat ini: %s</string>
+    <string name="label_select_database">Silakan pilih basis data</string>
+    <string name="cd_database">Basis data</string>
+    <string name="label_database">Basis data</string>
+    <string name="label_table_count">Tabel (%d)</string>
+    <string name="hint_select_database">Pilih basis data dari kiri</string>
+    <string name="label_no_tables">Tidak ada tabel di basis data ini</string>
+    <string name="msg_database_list_refreshed">Daftar basis data diperbarui</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

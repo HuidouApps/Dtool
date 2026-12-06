@@ -179,4 +179,22 @@
     <string name="title_batch_delete">ลบแบบกลุ่ม</string>
     <string name="title_batch_rename">เปลี่ยนชื่อแบบกลุ่ม</string>
     <string name="title_open_source_licenses">ใบอนุญาตโอเพนซอร์ส</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">รายการฐานข้อมูล</string>
+    <string name="label_current_database">ปัจจุบัน: %s</string>
+    <string name="label_select_database">โปรดเลือกฐานข้อมูล</string>
+    <string name="cd_database">ฐานข้อมูล</string>
+    <string name="label_database">ฐานข้อมูล</string>
+    <string name="label_table_count">ตาราง (%d)</string>
+    <string name="hint_select_database">เลือกฐานข้อมูลจากด้านซ้าย</string>
+    <string name="label_no_tables">ไม่มีตารางในฐานข้อมูลนี้</string>
+    <string name="msg_database_list_refreshed">รีเฟรชรายการฐานข้อมูลแล้ว</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

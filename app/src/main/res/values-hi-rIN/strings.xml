@@ -179,4 +179,22 @@
     <string name="title_batch_delete">बैच हटाएँ</string>
     <string name="title_batch_rename">बैच नाम बदलें</string>
     <string name="title_open_source_licenses">ओपन सोर्स लाइसेंस</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">डेटाबेस सूची</string>
+    <string name="label_current_database">वर्तमान: %s</string>
+    <string name="label_select_database">कृपया डेटाबेस चुनें</string>
+    <string name="cd_database">डेटाबेस</string>
+    <string name="label_database">डेटाबेस</string>
+    <string name="label_table_count">तालिकाएँ (%d)</string>
+    <string name="hint_select_database">बाईं ओर से डेटाबेस चुनें</string>
+    <string name="label_no_tables">इस डेटाबेस में कोई तालिका नहीं है</string>
+    <string name="msg_database_list_refreshed">डेटाबेस सूची ताज़ा की गई</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

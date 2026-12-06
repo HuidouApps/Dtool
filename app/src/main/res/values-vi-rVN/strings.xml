@@ -179,4 +179,22 @@
     <string name="title_batch_delete">Xóa hàng loạt</string>
     <string name="title_batch_rename">Đổi tên hàng loạt</string>
     <string name="title_open_source_licenses">Giấy phép mã nguồn mở</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">Danh sách cơ sở dữ liệu</string>
+    <string name="label_current_database">Hiện tại: %s</string>
+    <string name="label_select_database">Vui lòng chọn cơ sở dữ liệu</string>
+    <string name="cd_database">Cơ sở dữ liệu</string>
+    <string name="label_database">Cơ sở dữ liệu</string>
+    <string name="label_table_count">Bảng (%d)</string>
+    <string name="hint_select_database">Chọn cơ sở dữ liệu từ bên trái</string>
+    <string name="label_no_tables">Không có bảng trong cơ sở dữ liệu này</string>
+    <string name="msg_database_list_refreshed">Danh sách cơ sở dữ liệu đã được làm mới</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

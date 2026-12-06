@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,12 @@ fun DatabaseListScreen(
     onMenuClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
+    val resources = LocalResources.current
+    val msgDatabaseCreated = stringResource(R.string.msg_database_created)
+    val msgDatabaseCreateFailed = stringResource(R.string.msg_database_create_failed)
+    val msgDatabaseDeleted = stringResource(R.string.msg_database_deleted)
+    val msgDeleteFailed = stringResource(R.string.msg_delete_failed)
     Log.d("DatabaseListScreen", "=== DatabaseListScreen Composable entered ===")
     
     val dbClient = remember { 
@@ -373,9 +380,9 @@ fun DatabaseListScreen(
                     val success = dbClient.createDatabase(name)
                     if (success) {
                         loadDatabases()
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_database_created))
+                        snackbarHostState.showSnackbar(msgDatabaseCreated)
                     } else {
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_database_create_failed))
+                        snackbarHostState.showSnackbar(msgDatabaseCreateFailed)
                     }
                 }
                 showCreateDialog = false
@@ -400,9 +407,9 @@ fun DatabaseListScreen(
                         val success = dbClient.deleteDatabase(dbName)
                         if (success) {
                             loadDatabases()
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_database_deleted))
+                            snackbarHostState.showSnackbar(msgDatabaseDeleted)
                         } else {
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_delete_failed))
+                            snackbarHostState.showSnackbar(msgDeleteFailed)
                         }
                     }
                     databaseToDelete = null
@@ -432,7 +439,7 @@ fun DatabaseListScreen(
                         var ok = 0
                         var fail = 0
                         toDelete.forEach { if (dbClient.deleteDatabase(it)) ok++ else fail++ }
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_batch_delete_result, ok, fail))
+                        snackbarHostState.showSnackbar(resources.getString(R.string.msg_batch_delete_result, ok, fail))
                         loadDatabases()
                         exitBatchMode()
                     }
@@ -481,7 +488,7 @@ fun DatabaseListScreen(
                                 if (new == old) ok++
                                 else if (dbClient.renameDatabase(old, new)) ok++ else fail++
                             }
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_batch_rename_result, ok, fail))
+                            snackbarHostState.showSnackbar(resources.getString(R.string.msg_batch_rename_result, ok, fail))
                             loadDatabases()
                             exitBatchMode()
                         }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.huidou.util.R
@@ -23,6 +24,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun UserManagementScreen() {
     val context = LocalContext.current
+    // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
+    val resources = LocalResources.current
+    val msgAddSuccess = stringResource(R.string.msg_add_success)
+    val msgAddFailed = stringResource(R.string.msg_add_failed)
+    val msgAddFailedRetry = stringResource(R.string.msg_add_failed_retry)
+    val msgUpdateSuccess = stringResource(R.string.msg_update_success)
+    val msgUpdateFailed = stringResource(R.string.msg_update_failed)
+    val msgUpdateFailedRetry = stringResource(R.string.msg_update_failed_retry)
+    val msgDeleteSuccess = stringResource(R.string.msg_delete_success)
+    val msgDeleteFailed = stringResource(R.string.msg_delete_failed)
+    val msgDeleteFailedRetry = stringResource(R.string.msg_delete_failed_retry)
     val databaseClient = remember { DatabaseClient(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -48,7 +60,7 @@ fun UserManagementScreen() {
                 errorMessage = null
             } catch (e: Exception) {
                 isConnected = false
-                errorMessage = context.getString(R.string.error_connect_failed, e.message)
+                errorMessage = resources.getString(R.string.error_connect_failed, e.message)
             } finally {
                 isLoading = false
             }
@@ -200,10 +212,10 @@ fun UserManagementScreen() {
                     )
                     if (success) {
                         loadUsers()
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_add_success))
+                        snackbarHostState.showSnackbar(msgAddSuccess)
                     } else {
-                        errorMessage = context.getString(R.string.msg_add_failed)
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_add_failed_retry))
+                        errorMessage = msgAddFailed
+                        snackbarHostState.showSnackbar(msgAddFailedRetry)
                     }
                 }
                 showAddDialog = false
@@ -231,10 +243,10 @@ fun UserManagementScreen() {
                     )
                     if (success) {
                         loadUsers()
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_update_success))
+                        snackbarHostState.showSnackbar(msgUpdateSuccess)
                     } else {
-                        errorMessage = context.getString(R.string.msg_update_failed)
-                        snackbarHostState.showSnackbar(context.getString(R.string.msg_update_failed_retry))
+                        errorMessage = msgUpdateFailed
+                        snackbarHostState.showSnackbar(msgUpdateFailedRetry)
                     }
                 }
                 editingUser = null
@@ -259,10 +271,10 @@ fun UserManagementScreen() {
                         val success = databaseClient.deleteUser(user["id"] as Int)
                         if (success) {
                             loadUsers()
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_delete_success))
+                            snackbarHostState.showSnackbar(msgDeleteSuccess)
                         } else {
-                            errorMessage = context.getString(R.string.msg_delete_failed)
-                            snackbarHostState.showSnackbar(context.getString(R.string.msg_delete_failed_retry))
+                            errorMessage = msgDeleteFailed
+                            snackbarHostState.showSnackbar(msgDeleteFailedRetry)
                         }
                     }
                     showDeleteConfirm = null

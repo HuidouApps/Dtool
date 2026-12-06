@@ -179,4 +179,22 @@
     <string name="title_batch_delete">حذف الدفعة</string>
     <string name="title_batch_rename">إعادة تسمية الدفعة</string>
     <string name="title_open_source_licenses">تراخيص المصدر المفتوح</string>
+
+    <!-- DataBase browser page -->
+    <string name="menu_database_browser">DataBase</string>
+    <string name="title_database_list">قائمة قواعد البيانات</string>
+    <string name="label_current_database">الحالية: %s</string>
+    <string name="label_select_database">الرجاء اختيار قاعدة بيانات</string>
+    <string name="cd_database">قاعدة بيانات</string>
+    <string name="label_database">قواعد البيانات</string>
+    <string name="label_table_count">الجداول (%d)</string>
+    <string name="hint_select_database">اختر قاعدة بيانات من اليسار</string>
+    <string name="label_no_tables">لا توجد جداول في قاعدة البيانات هذه</string>
+    <string name="msg_database_list_refreshed">تم تحديث قائمة قواعد البيانات</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>

@@ -189,4 +189,10 @@
     <string name="title_batch_rename">Batch Rename</string>
     <string name="title_database_list">Database List</string>
     <string name="title_open_source_licenses">Open source licences</string>
+
+    <!-- License names -->
+    <string name="license_name_coroutines">Kotlinx Coroutines</string>
+    <string name="license_name_jetpack_compose">Jetpack Compose</string>
+    <string name="license_name_kotlin">Kotlin</string>
+    <string name="license_name_material3">Material 3 &amp; Material Icons</string>
 </resources>
