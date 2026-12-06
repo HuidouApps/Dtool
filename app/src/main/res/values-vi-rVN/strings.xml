@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Công cụ quản lý cơ sở dữ liệu</string>
     <string name="menu_database">Quản lý cơ sở dữ liệu</string>
-    <string name="menu_settings">Cài đặt</string>
+    <string name="menu_settings">Cài đặt ứng dụng</string>
 
     <!-- About Card -->
     <string name="title_about">Giới thiệu</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Chế độ hàng loạt</string>
     <string name="cd_exit_batch_mode">Thoát chế độ hàng loạt</string>
     <string name="database_storage">Lưu trữ cơ sở dữ liệu</string>
-    <string name="drawer_section_about">Giới thiệu</string>
+    <string name="drawer_section_about">Ứng dụng</string>
     <string name="drawer_section_main">Tính năng chính</string>
     <string name="dynamic_color">Màu động</string>
     <string name="dynamic_color_subtitle">Theo màu hình nền (Android 12+)</string>

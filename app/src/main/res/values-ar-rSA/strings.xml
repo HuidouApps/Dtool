@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">أداة إدارة قواعد البيانات</string>
     <string name="menu_database">إدارة قواعد البيانات</string>
-    <string name="menu_settings">الإعدادات</string>
+    <string name="menu_settings">إعدادات التطبيق</string>
 
     <!-- About Card -->
     <string name="title_about">حول</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">وضع الدفعة</string>
     <string name="cd_exit_batch_mode">الخروج من وضع الدفعة</string>
     <string name="database_storage">تخزين قواعد البيانات</string>
-    <string name="drawer_section_about">حول</string>
+    <string name="drawer_section_about">التطبيق</string>
     <string name="drawer_section_main">الوظائف الرئيسية</string>
     <string name="dynamic_color">لون ديناميكي</string>
     <string name="dynamic_color_subtitle">اتباع ألوان الخلفية (Android 12+)</string>

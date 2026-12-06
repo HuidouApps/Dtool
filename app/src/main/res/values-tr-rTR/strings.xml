@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Veritabanı Yönetim Aracı</string>
     <string name="menu_database">Veritabanı Yönetimi</string>
-    <string name="menu_settings">Ayarlar</string>
+    <string name="menu_settings">Uygulama Ayarları</string>
 
     <!-- About Card -->
     <string name="title_about">Hakkında</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Toplu mod</string>
     <string name="cd_exit_batch_mode">Toplu moddan çık</string>
     <string name="database_storage">Veritabanı depolama</string>
-    <string name="drawer_section_about">Hakkında</string>
+    <string name="drawer_section_about">Uygulama</string>
     <string name="drawer_section_main">Ana özellikler</string>
     <string name="dynamic_color">Dinamik renk</string>
     <string name="dynamic_color_subtitle">Duvar kağıdı renklerini takip et (Android 12+)</string>

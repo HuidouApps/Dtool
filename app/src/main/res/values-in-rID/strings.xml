@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Alat Pengelolaan Basis Data</string>
     <string name="menu_database">Pengelolaan Basis Data</string>
-    <string name="menu_settings">Pengaturan</string>
+    <string name="menu_settings">Pengaturan Aplikasi</string>
 
     <!-- About Card -->
     <string name="title_about">Tentang</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Mode massal</string>
     <string name="cd_exit_batch_mode">Keluar dari mode massal</string>
     <string name="database_storage">Penyimpanan database</string>
-    <string name="drawer_section_about">Tentang</string>
+    <string name="drawer_section_about">Aplikasi</string>
     <string name="drawer_section_main">Fitur utama</string>
     <string name="dynamic_color">Warna dinamis</string>
     <string name="dynamic_color_subtitle">Ikuti warna wallpaper (Android 12+)</string>

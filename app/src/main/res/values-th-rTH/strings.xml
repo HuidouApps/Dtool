@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">เครื่องมือจัดการฐานข้อมูล</string>
     <string name="menu_database">จัดการฐานข้อมูล</string>
-    <string name="menu_settings">การตั้งค่า</string>
+    <string name="menu_settings">การตั้งค่าแอป</string>
 
     <!-- About Card -->
     <string name="title_about">เกี่ยวกับ</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">โหมดกลุ่ม</string>
     <string name="cd_exit_batch_mode">ออกจากโหมดกลุ่ม</string>
     <string name="database_storage">พื้นที่จัดเก็บฐานข้อมูล</string>
-    <string name="drawer_section_about">เกี่ยวกับ</string>
+    <string name="drawer_section_about">แอป</string>
     <string name="drawer_section_main">ฟีเจอร์หลัก</string>
     <string name="dynamic_color">สีไดนามิก</string>
     <string name="dynamic_color_subtitle">ตามสีวอลเปเปอร์ (Android 12+)</string>

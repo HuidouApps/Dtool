@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">डेटाबेस प्रबंधन उपकरण</string>
     <string name="menu_database">डेटाबेस प्रबंधन</string>
-    <string name="menu_settings">सेटिंग</string>
+    <string name="menu_settings">ऐप सेटिंग</string>
 
     <!-- About Card -->
     <string name="title_about">के बारे में</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">बैच मोड</string>
     <string name="cd_exit_batch_mode">बैच मोड से बाहर निकलें</string>
     <string name="database_storage">डेटाबेस संग्रहण</string>
-    <string name="drawer_section_about">परिचय</string>
+    <string name="drawer_section_about">ऐप</string>
     <string name="drawer_section_main">मुख्य कार्य</string>
     <string name="dynamic_color">डायनामिक रंग</string>
     <string name="dynamic_color_subtitle">वॉलपेपर रंगों का अनुसरण करें (Android 12+)</string>

@@ -6,12 +6,23 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val baseVersionName = "26.12.06"
+val baseVersionCode = 260000
+
 fun Project.gitHash(): String = try {
     providers.exec { commandLine("git", "rev-parse", "--short=7", "HEAD") }
         .standardOutput.asText.get().trim()
 } catch (_: Exception) {
     SimpleDateFormat("MMddHHmm").format(Date())
 }
+
+fun exec(command: String): String =
+    providers.exec { commandLine(command.split(" ")) }
+        .standardOutput.asText.get().trim()
+
+val gitCommitCount = exec("git rev-list --count HEAD").toInt()
+val appVersionName = "${baseVersionName}-${gitHash()}"
+val appVersionCode = baseVersionCode+gitCommitCount
 
 android {
     namespace = "dev.huidou.util"
@@ -28,12 +39,10 @@ android {
         minSdk = 29
         //noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 260046
-        versionName = "26.8.19-${gitHash()}"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         ndk {
-            // 包含所有支持的架构："armeabi-v7a", "arm64-v8a", "x86", "x86_64"
-            // abiFilters += listOf( "armeabi-v7a", "arm64-v8a", "x86", "x86_64" )
             abiFilters += listOf( "arm64-v8a" , "x86_64" )
         }
     }
@@ -115,6 +124,9 @@ dependencies {
     // Room 数据库模块（User 实体/DAO/Repository，供 ContentProvider 使用，合并自 aqq）
     implementation(project(":database"))
     implementation(libs.androidx.room.runtime)
+
+    // 打包版 SQLite（固定 SQLite 引擎版本，供数据库管理工具使用；与 Room 的 framework SQLite 共存）
+    implementation(libs.androidx.sqlite.bundled)
 
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

@@ -5,9 +5,8 @@ import android.content.ContentValues
 import android.content.UriMatcher
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
-import java.io.File
+import dev.huidou.db.util.BundledSqlite
 
 /**
  * 通用数据库管理 ContentProvider
@@ -16,18 +15,20 @@ import java.io.File
  * - 数据表 CRUD
  * - 表结构管理（字段定义）
  * - 数据记录 CRUD
+ *
+ * SQL 执行统一走 bundled SQLite（androidx.sqlite:sqlite-bundled），与 DatabaseService 保持一致。
  */
 class UniversalDatabaseProvider : ContentProvider() {
-    
+
     companion object {
         const val AUTHORITY = "dev.huidou.util.universal"
-        
+
         // URI 路径
         const val PATH_DATABASES = "databases"
         const val PATH_TABLES = "tables"
         const val PATH_TABLE_STRUCTURE = "table_structure"
         const val PATH_DATA = "data"
-        
+
         // URI Matcher 代码
         private const val DATABASES = 1
         private const val TABLES = 2
@@ -37,7 +38,7 @@ class UniversalDatabaseProvider : ContentProvider() {
         private const val DATA_INSERT = 6
         private const val DATA_UPDATE = 7
         private const val DATA_DELETE = 8
-        
+
         private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, PATH_DATABASES, DATABASES)
             addURI(AUTHORITY, PATH_TABLES, TABLES)
@@ -60,11 +61,11 @@ class UniversalDatabaseProvider : ContentProvider() {
             return if (base.endsWith(".sqlite", ignoreCase = true)) base else "$base.sqlite"
         }
     }
-    
+
     override fun onCreate(): Boolean {
         return true
     }
-    
+
     override fun query(
         uri: Uri,
         projection: Array<out String>?,
@@ -73,7 +74,7 @@ class UniversalDatabaseProvider : ContentProvider() {
         sortOrder: String?
     ): Cursor? {
         val context = context ?: return null
-        
+
         return when (uriMatcher.match(uri)) {
             DATABASES -> {
                 // 查询所有数据库
@@ -99,7 +100,7 @@ class UniversalDatabaseProvider : ContentProvider() {
             else -> null
         }
     }
-    
+
     override fun getType(uri: Uri): String? {
         return when (uriMatcher.match(uri)) {
             DATABASES -> "vnd.android.cursor.dir/vnd.$AUTHORITY.databases"
@@ -109,10 +110,10 @@ class UniversalDatabaseProvider : ContentProvider() {
             else -> null
         }
     }
-    
+
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         val context = context ?: return null
-        
+
         return when (uriMatcher.match(uri)) {
             DATABASES -> {
                 // 创建数据库
@@ -135,10 +136,10 @@ class UniversalDatabaseProvider : ContentProvider() {
             else -> null
         }
     }
-    
+
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
         val context = context ?: return 0
-        
+
         return when (uriMatcher.match(uri)) {
             DATABASES -> {
                 // 删除数据库
@@ -160,7 +161,7 @@ class UniversalDatabaseProvider : ContentProvider() {
             else -> 0
         }
     }
-    
+
     override fun update(
         uri: Uri,
         values: ContentValues?,
@@ -168,7 +169,7 @@ class UniversalDatabaseProvider : ContentProvider() {
         selectionArgs: Array<out String>?
     ): Int {
         val context = context ?: return 0
-        
+
         return when (uriMatcher.match(uri)) {
             DATA_QUERY -> {
                 // 更新数据
@@ -179,15 +180,15 @@ class UniversalDatabaseProvider : ContentProvider() {
             else -> 0
         }
     }
-    
+
     // ==================== 数据库操作 ====================
-    
+
     private fun queryDatabases(context: android.content.Context): Cursor {
         val dbPath = context.getDatabasePath("dummy").parentFile
         val databases = dbPath?.listFiles { file ->
             file.name.endsWith(".sqlite")
         }?.map { it.name }?.sorted() ?: emptyList()
-        
+
         val cursor = MatrixCursor(arrayOf("name", "size", "last_modified"))
         databases.forEach { dbName ->
             val dbFile = context.getDatabasePath(dbName)
@@ -198,20 +199,21 @@ class UniversalDatabaseProvider : ContentProvider() {
         }
         return cursor
     }
-    
+
     private fun createDatabase(context: android.content.Context, dbName: String): Uri? {
         return try {
             val fileName = normalizeDatabaseFileName(dbName)
             val dbFile = context.getDatabasePath(fileName)
-            val db = SQLiteDatabase.openOrCreateDatabase(dbFile, null)
-            db.close()
+            dbFile.parentFile?.mkdirs()
+            // 打开即创建（bundled SQLite 不依赖 framework 的 openOrCreateDatabase）
+            BundledSqlite.use(dbFile.absolutePath) { _ -> }
             Uri.parse("content://$AUTHORITY/$PATH_DATABASES/$fileName")
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
     }
-    
+
     private fun deleteDatabase(context: android.content.Context, dbName: String): Boolean {
         return try {
             context.deleteDatabase(dbName)
@@ -220,41 +222,33 @@ class UniversalDatabaseProvider : ContentProvider() {
             false
         }
     }
-    
+
     // ==================== 表操作 ====================
-    
+
     private fun queryTables(context: android.content.Context, dbName: String): Cursor {
         return try {
             val dbFile = context.getDatabasePath(dbName)
             if (!dbFile.exists()) {
                 return MatrixCursor(arrayOf("name"))
             }
-            
-            val db = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-            
-            val cursor = db.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'android_%' AND name NOT LIKE 'sqlite_%'",
-                null
-            )
-            
-            val result = MatrixCursor(arrayOf("name"))
-            while (cursor.moveToNext()) {
-                val row = result.newRow()
-                row.add("name", cursor.getString(0))
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                val result = MatrixCursor(arrayOf("name"))
+                connection.prepare(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'android_%' AND name NOT LIKE 'sqlite_%'"
+                ).use { statement ->
+                    while (statement.step()) {
+                        result.newRow().add("name", statement.getText(0))
+                    }
+                }
+                result
             }
-            cursor.close()
-            db.close()
-            result
         } catch (e: Exception) {
             e.printStackTrace()
             MatrixCursor(arrayOf("name"))
         }
     }
-    
+
     private fun createTable(
         context: android.content.Context,
         dbName: String,
@@ -263,32 +257,38 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Uri? {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openOrCreateDatabase(dbFile, null)
-            val sql = "CREATE TABLE IF NOT EXISTS $tableName ($columns)"
-            db.execSQL(sql)
-            db.close()
+            dbFile.parentFile?.mkdirs()
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                BundledSqlite.exec(
+                    connection,
+                    "CREATE TABLE IF NOT EXISTS ${BundledSqlite.quote(tableName)} ($columns)"
+                )
+            }
             Uri.parse("content://$AUTHORITY/$PATH_DATABASES/$dbName/tables/$tableName")
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
     }
-    
+
     private fun dropTable(context: android.content.Context, dbName: String, tableName: String): Boolean {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
-            db.execSQL("DROP TABLE IF EXISTS $tableName")
-            db.close()
+            if (!dbFile.exists()) {
+                return false
+            }
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                BundledSqlite.exec(connection, "DROP TABLE IF EXISTS ${BundledSqlite.quote(tableName)}")
+            }
             true
         } catch (e: Exception) {
             e.printStackTrace()
             false
         }
     }
-    
+
     // ==================== 表结构查询 ====================
-    
+
     private fun queryTableStructure(
         context: android.content.Context,
         dbName: String,
@@ -296,35 +296,33 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Cursor {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-            
-            val cursor = db.rawQuery("PRAGMA table_info($tableName)", null)
-            
-            val result = MatrixCursor(arrayOf("cid", "name", "type", "notnull", "dflt_value", "pk"))
-            while (cursor.moveToNext()) {
-                val row = result.newRow()
-                row.add("cid", cursor.getInt(0))
-                row.add("name", cursor.getString(1))
-                row.add("type", cursor.getString(2))
-                row.add("notnull", cursor.getInt(3))
-                row.add("dflt_value", cursor.getString(4))
-                row.add("pk", cursor.getInt(5))
+            if (!dbFile.exists()) {
+                return MatrixCursor(arrayOf("cid", "name", "type", "notnull", "dflt_value", "pk"))
             }
-            cursor.close()
-            db.close()
-            result
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                val result = MatrixCursor(arrayOf("cid", "name", "type", "notnull", "dflt_value", "pk"))
+                connection.prepare("PRAGMA table_info(${BundledSqlite.quote(tableName)})").use { statement ->
+                    while (statement.step()) {
+                        val row = result.newRow()
+                        row.add("cid", statement.getInt(0))
+                        row.add("name", statement.getText(1))
+                        row.add("type", statement.getText(2))
+                        row.add("notnull", statement.getInt(3))
+                        row.add("dflt_value", if (statement.isNull(4)) null else statement.getText(4))
+                        row.add("pk", statement.getInt(5))
+                    }
+                }
+                result
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             MatrixCursor(arrayOf("cid", "name", "type", "notnull", "dflt_value", "pk"))
         }
     }
-    
+
     // ==================== 数据操作 ====================
-    
+
     private fun queryData(
         context: android.content.Context,
         dbName: String,
@@ -336,27 +334,42 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Cursor? {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-            
-            db.query(
-                tableName,
-                projection,
-                selection,
-                selectionArgs,
-                null,
-                null,
-                sortOrder
-            )
+            if (!dbFile.exists()) {
+                return null
+            }
+
+            val columns = projection?.filter { it.isNotBlank() }
+            val sql = buildString {
+                append("SELECT ")
+                append(
+                    if (columns.isNullOrEmpty()) "*"
+                    else columns.joinToString(", ") { BundledSqlite.quote(it) }
+                )
+                append(" FROM ").append(BundledSqlite.quote(tableName))
+                if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
+                if (!sortOrder.isNullOrBlank()) append(" ORDER BY ").append(sortOrder)
+            }
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                connection.prepare(sql).use { statement ->
+                    selectionArgs?.forEachIndexed { index, arg -> statement.bindText(index + 1, arg) }
+                    val columnNames = statement.getColumnNames()
+                    val result = MatrixCursor(columnNames.toTypedArray())
+                    while (statement.step()) {
+                        val row = result.newRow()
+                        columnNames.forEachIndexed { index, name ->
+                            row.add(name, BundledSqlite.readValue(statement, index))
+                        }
+                    }
+                    result
+                }
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
     }
-    
+
     private fun insertData(
         context: android.content.Context,
         dbName: String,
@@ -365,20 +378,37 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Uri? {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
-            val id = db.insert(tableName, null, values)
-            db.close()
-            if (id > 0) {
-                Uri.parse("content://$AUTHORITY/$PATH_DATA/$dbName/$tableName/$id")
-            } else {
-                null
+            if (!dbFile.exists() || values == null) {
+                return null
+            }
+
+            val entries = values.valueSet().toList()
+            if (entries.isEmpty()) {
+                return null
+            }
+            val keys = entries.map { BundledSqlite.quote(it.key) }
+            val sql = "INSERT INTO ${BundledSqlite.quote(tableName)} (${keys.joinToString(", ")}) VALUES (${keys.indices.joinToString(", ") { "?" }})"
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                connection.prepare(sql).use { statement ->
+                    entries.forEachIndexed { index, entry ->
+                        BundledSqlite.bindValue(statement, index + 1, entry.value)
+                    }
+                    statement.step()
+                }
+                val id = BundledSqlite.lastInsertRowId(connection)
+                if (id > 0) {
+                    Uri.parse("content://$AUTHORITY/$PATH_DATA/$dbName/$tableName/$id")
+                } else {
+                    null
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
     }
-    
+
     private fun updateData(
         context: android.content.Context,
         dbName: String,
@@ -389,16 +419,38 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Int {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
-            val rows = db.update(tableName, values, selection, selectionArgs)
-            db.close()
-            rows
+            if (!dbFile.exists() || values == null) {
+                return 0
+            }
+
+            val entries = values.valueSet().toList()
+            if (entries.isEmpty()) {
+                return 0
+            }
+            val sql = buildString {
+                append("UPDATE ").append(BundledSqlite.quote(tableName))
+                append(" SET ").append(entries.joinToString(", ") { "${BundledSqlite.quote(it.key)} = ?" })
+                if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
+            }
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                connection.prepare(sql).use { statement ->
+                    entries.forEachIndexed { index, entry ->
+                        BundledSqlite.bindValue(statement, index + 1, entry.value)
+                    }
+                    selectionArgs?.forEachIndexed { index, arg ->
+                        statement.bindText(entries.size + index + 1, arg)
+                    }
+                    statement.step()
+                }
+                BundledSqlite.changedRows(connection).toInt()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             0
         }
     }
-    
+
     private fun deleteData(
         context: android.content.Context,
         dbName: String,
@@ -408,10 +460,22 @@ class UniversalDatabaseProvider : ContentProvider() {
     ): Int {
         return try {
             val dbFile = context.getDatabasePath(dbName)
-            val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
-            val rows = db.delete(tableName, selection, selectionArgs)
-            db.close()
-            rows
+            if (!dbFile.exists()) {
+                return 0
+            }
+
+            val sql = buildString {
+                append("DELETE FROM ").append(BundledSqlite.quote(tableName))
+                if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
+            }
+
+            BundledSqlite.use(dbFile.absolutePath) { connection ->
+                connection.prepare(sql).use { statement ->
+                    selectionArgs?.forEachIndexed { index, arg -> statement.bindText(index + 1, arg) }
+                    statement.step()
+                }
+                BundledSqlite.changedRows(connection).toInt()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             0

@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">データベース管理ツール</string>
     <string name="menu_database">データベース管理</string>
-    <string name="menu_settings">設定</string>
+    <string name="menu_settings">アプリ設定</string>
 
     <!-- About Card -->
     <string name="title_about">アプリについて</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">一括管理</string>
     <string name="cd_exit_batch_mode">一括管理を終了</string>
     <string name="database_storage">データベースの保存先</string>
-    <string name="drawer_section_about">その他</string>
+    <string name="drawer_section_about">アプリ</string>
     <string name="drawer_section_main">主な機能</string>
     <string name="dynamic_color">ダイナミックカラー</string>
     <string name="dynamic_color_subtitle">壁紙の配色に合わせる（Android 12+）</string>

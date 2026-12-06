@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Инструмент управления базами данных</string>
     <string name="menu_database">Управление базами данных</string>
-    <string name="menu_settings">Настройки</string>
+    <string name="menu_settings">Настройки приложения</string>
 
     <!-- About Card -->
     <string name="title_about">О приложении</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Пакетный режим</string>
     <string name="cd_exit_batch_mode">Выйти из пакетного режима</string>
     <string name="database_storage">Хранилище баз данных</string>
-    <string name="drawer_section_about">О программе</string>
+    <string name="drawer_section_about">Приложение</string>
     <string name="drawer_section_main">Основные функции</string>
     <string name="dynamic_color">Динамический цвет</string>
     <string name="dynamic_color_subtitle">Следовать цветам обоев (Android 12+)</string>

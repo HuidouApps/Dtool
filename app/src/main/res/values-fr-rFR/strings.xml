@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Outil de gestion de bases de données</string>
     <string name="menu_database">Gestion des bases de données</string>
-    <string name="menu_settings">Paramètres</string>
+    <string name="menu_settings">Paramètres de l\'application</string>
 
     <!-- About Card -->
     <string name="title_about">À propos</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Mode lot</string>
     <string name="cd_exit_batch_mode">Quitter le mode lot</string>
     <string name="database_storage">Stockage des bases de données</string>
-    <string name="drawer_section_about">À propos</string>
+    <string name="drawer_section_about">Application</string>
     <string name="drawer_section_main">Fonctions principales</string>
     <string name="dynamic_color">Couleur dynamique</string>
     <string name="dynamic_color_subtitle">Suivre les couleurs du fond d\'écran (Android 12+)</string>

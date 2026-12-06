@@ -1,76 +1,141 @@
 # Dtool 项目说明
 
 ## 项目概述
-这是一个基于 Android + Kotlin + Jetpack Compose 的数据库管理应用，采用多模块架构设计。
+
+Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose 的数据库管理工具：可浏览和管理应用目录下的 SQLite 数据库（库 / 表 / 数据增删改查），同时使用 Room 管理应用自身的用户数据。原独立应用 aqq（`dev.huidou.db`）已并入 app，其完整浏览页作为侧栏 **DataBase** 入口保留。
 
 ## 模块结构
 
-### 1. database 模块（共享数据库库）
+### 1. app 模块（主应用）
+
+- **类型**: Android Application
+- **包名**: `dev.huidou.util`
+- **版本**: versionCode `260046`，versionName `26.8.19-<7 位 git hash>`
+- **SDK**: compileSdk 37.2 / minSdk 29 / targetSdk 36，Java 21
+- **ABI**: `arm64-v8a`、`x86_64`
+- **UI 结构**（Material3 + Compose，单 Activity）:
+  - `ui/DatabaseManagementScreen.kt` — 侧栏导航容器：ModalNavigationDrawer + AnimatedContent 前进/后退过渡动画 + BackHandler
+  - `ui/database/DatabaseListScreen.kt` — 数据库列表（创建 / 重命名 / 删除 / 批量操作 / 总大小）
+  - `ui/database/TableListScreen.kt` — 表列表（创建 / 删除 / 结构查看）
+  - `ui/database/DataBrowserScreen.kt` — 数据浏览与编辑（分页 / 插入 / 更新 / 删除）
+  - `ui/UserManagementScreen.kt` — Room 用户数据管理
+  - `ui/SettingsScreen.kt`、`ui/AboutScreen.kt`、`ui/AboutAppScreen.kt`、`ui/OpenSourceLicensesScreen.kt`
+  - `components/DataTable.kt` — 通用表格组件
+- **侧栏入口**: 数据库管理（默认）、DataBase、设置、开发者页、关于应用；设置页可进入开源许可
+- **db 包**（合并自 aqq，保留原包名 `dev.huidou.db.*`）:
+  - `db/ui/DatabaseBrowserScreen.kt` — DataBase 页：左库右表；左上角按钮单击呼出侧栏、长按刷新数据库列表
+  - `db/service/DatabaseService.kt` — AIDL 服务实现（库 / 表 / 数据 CRUD，JSON 序列化结果）
+  - `db/provider/DatabaseContentProvider.kt` — users 表 ContentProvider
+  - `db/provider/UniversalDatabaseProvider.kt` — 通用库 / 表 / 数据 ContentProvider
+- **通信客户端**:
+  - `service/DatabaseServiceClient.kt` — 通过显式 ComponentName 绑定本应用 DatabaseService
+  - `provider/DatabaseClient.kt`、`provider/UniversalDatabaseClient.kt` — ContentProvider 客户端
+
+### 2. database 模块（共享数据库库）
+
 - **类型**: Android Library
-- **功能**: 提供 Room 数据库的核心功能
+- **namespace**: `dev.huidou.database`（源码包名 `dev.huidou.db`）
 - **包含**:
-  - User 数据实体
-  - UserDao 数据访问对象
-  - AppDatabase 数据库实例
-  - DatabaseRepository 数据仓库
+  - `User` 实体、`UserDao`
+  - `AppDatabase`（数据库名 `app_database`，Room + KSP）
+  - `DatabaseRepository`
 
-### 2. app 模块（主应用）
-- **包名**: dev.huidou.util
-- **功能**: 调用 database 模块，使用 Compose DataTable 展示用户数据
-- **特点**: 
-  - 表格形式展示数据
-  - 支持添加新用户
-  - 实时数据更新
+### 3. aqq 模块（保留参考模块）
 
-### 3. aqq 模块（独立数据库应用）
-- **包名**: dev.huidou.db
-- **功能**: 独立的 Android 应用，同样使用 database 模块
-- **特点**:
-  - 卡片列表形式展示数据
-  - 支持添加新用户
-  - 可以独立运行
+- 原独立应用（`dev.huidou.db`），源码已并入 app 的 `dev.huidou.db.*` 包
+- 仍保留在 `settings.gradle.kts` 注册（便于 IDE 解析），但 app 不依赖它、CI 不构建它
+- 日常构建（`:app:assembleDebug/Release`）不会编译 aqq；仅全量 `gradlew build` 才会产出其 APK
+
+## 数据库技术
+
+| 层 | 技术 | 用途 |
+|---|---|---|
+| 应用自身数据 | Room 2.8.5 + KSP（framework SQLite） | `app_database` 库中的 users 表（User / UserDao / DatabaseRepository） |
+| 数据库管理工具 | bundled SQLite（`androidx.sqlite:sqlite-bundled` 2.6.2） | 固定 SQLite 引擎版本，直接操作 `/data/data/dev.huidou.util/databases/` 下的库文件 |
+| 跨组件通道 | AIDL + ContentProvider | UI 与数据库操作解耦 |
+| 偏好设置 | DataStore Preferences | 主题模式 / 动态取色等（非 SQLite） |
+
+**SQLite 引擎说明**
+
+- 数据库管理工具（`DatabaseService` / `UniversalDatabaseProvider`）通过 `androidx.sqlite:sqlite-bundled` 使用打包进 APK 的 SQLite，引擎版本固定，不受设备系统 SQLite 版本（Android 10 仅 3.28）影响，旧设备也能打开使用 JSON、FTS5、STRICT 表等新特性的数据库
+- 应用自身的 Room 数据库仍使用 framework SQLite，两者互不影响
+- native 库（`libsqliteJni.so`，约 1 MB/ABI）按 `arm64-v8a`、`x86_64` 两个 ABI 打包
+- 访问辅助类：`db/util/BundledSqlite.kt`（连接管理、标识符引用、类型读写）
+
+**数据库文件约定**
+
+- 统一使用 `.sqlite` 后缀
+- 创建时自动补全：输入 `mydb` → `mydb.sqlite`；误写 `mydb.db` → 自动纠正为 `mydb.sqlite`
+- 列表只收录 `.sqlite` 文件；批量重命名同样要求 `.sqlite` 结尾
+
+**组件注册**（app/AndroidManifest.xml）
+
+| 组件 | 名称 | 说明 |
+|---|---|---|
+| Service | `dev.huidou.db.service.DatabaseService` | action `dev.huidou.util.action.BIND_DATABASE_SERVICE` |
+| Provider | `dev.huidou.db.provider.DatabaseContentProvider` | authority `dev.huidou.util.provider`（users） |
+| Provider | `dev.huidou.db.provider.UniversalDatabaseProvider` | authority `dev.huidou.util.universal`（通用库 / 表 / 数据） |
+
+AIDL 接口定义：`app/src/main/aidl/dev/huidou/db/aidl/IDatabaseService.aidl`
 
 ## 技术栈
-- **语言**: Kotlin
-- **UI 框架**: Jetpack Compose
-- **数据库**: Room Persistence Library
-- **异步处理**: Kotlin Coroutines + Flow
-- **依赖注入**: 手动依赖管理
-- **构建工具**: Gradle Kotlin DSL
+
+| 类别 | 内容 |
+|---|---|
+| 语言 | Kotlin 2.5.0 |
+| UI | Jetpack Compose（BOM 2026.12.00）+ Material3 + material-icons-extended |
+| 数据库 | Room 2.8.5（framework SQLite）+ androidx.sqlite:sqlite-bundled 2.6.2（工具侧）、AIDL、ContentProvider |
+| 异步 | Kotlin Coroutines + Flow |
+| 依赖注入 | 手动依赖管理 |
+| 构建 | Gradle Kotlin DSL + Version Catalog，AGP 9.5.2，KSP 2.3.15，NDK 30.0.14904198，buildTools 37.0.0 |
+| 签名 | 可选参数 `SecKeyFile` / `SecKeyPasswd` / `SecAlias` / `SecPassword`，缺省使用 debug 签名 |
+| 国际化 | 22 个 strings.xml（默认中文 + 21 个语言区域），APK 不拆语言包 |
 
 ## 主要功能
-1. 用户数据管理（增删改查）
-2. 实时数据同步（通过 Flow）
-3. 响应式 UI 更新
-4. 模块化架构设计
 
-## 运行方式
-
-### 编译整个项目
-```bash
-./gradlew assembleDebug
-```
-
-### 运行 app 模块
-在 Android Studio 中选择 `app` 配置运行
-
-### 运行 aqq 模块
-在 Android Studio 中选择 `aqq` 配置运行
+1. 数据库管理：创建 / 重命名 / 删除 / 批量操作 / 容量统计
+2. 表管理：创建 / 删除 / 结构查看
+3. 数据浏览与编辑：分页、插入、更新、删除
+4. DataBase 浏览页：左库右表快速浏览，侧栏按钮长按刷新
+5. 用户数据管理：Room + ContentProvider
+6. 主题：浅色 / 深色 / 跟随系统 + Android 12+ 动态取色
 
 ## 数据表结构
 
-**users 表**
-- id: Int (主键，自增)
-- name: String (姓名)
-- email: String (邮箱)
-- age: Int (年龄)
-- city: String (城市)
+**users 表**（Room，`app_database`）
+
+- id: Int（主键，自增）
+- name: String（姓名）
+- email: String（邮箱）
+- age: Int（年龄）
+- city: String（城市）
+
+## 构建与运行
+
+```bash
+# 构建主应用（debug / release）
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+
+# 仅构建 Room 库模块
+./gradlew :database:assembleDebug
+```
+
+- 运行：Android Studio 运行配置选择 `app`（aqq 已不作为构建目标）
+- CI：`.github/workflows/android.yml` 与 `release.yml` 仅构建 app（含 database 依赖），不构建 aqq
 
 ## 架构说明
+
 ```
-app (Application) ──┐
-                     ├──> database (Library) <── Room Database
-aqq (Application) ──┘
+MainActivity（主题 + ThemeViewModel）
+└── DatabaseManagementScreen（侧栏 + AnimatedContent 路由 + BackHandler）
+    ├── DatabaseList → TableList → DataBrowser
+    │      └── DatabaseServiceClient ──AIDL──> DatabaseService ──> bundled SQLite (.sqlite 文件)
+    ├── DataBaseBrowser（左库右表，直读 databases 目录 + AIDL）
+    ├── 用户数据 ──> ContentProvider（DatabaseClient / UniversalDatabaseClient）
+    │      └── DatabaseContentProvider / UniversalDatabaseProvider ──> Room（database 模块）
+    ├── Settings（DataStore 偏好 + ThemeViewModel）
+    └── AboutApp / About / OpenSourceLicenses
 ```
 
-两个应用模块都依赖 database 库模块，共享相同的数据库结构和业务逻辑，但可以有各自不同的 UI 实现。
+app 是唯一应用模块，database 为共享库模块（Room），aqq 仅作为历史参考保留在源码树中。

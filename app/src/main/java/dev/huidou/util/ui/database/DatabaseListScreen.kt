@@ -1,6 +1,7 @@
 package dev.huidou.util.ui.database
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -133,6 +134,11 @@ fun DatabaseListScreen(
 
     LaunchedEffect(Unit) {
         loadDatabases()
+    }
+
+    // 批量管理模式下按返回键仅退出批量管理，不交给系统退出应用
+    BackHandler(enabled = isBatchMode) {
+        exitBatchMode()
     }
     
     Scaffold(

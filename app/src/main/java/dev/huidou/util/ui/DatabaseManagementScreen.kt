@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.*
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.runtime.*
@@ -33,9 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -313,20 +316,20 @@ fun DatabaseManagementScreen(
 }
 
 /**
- * 获取应用版本名称
+ * 获取应用版本名称和版本号（versionName 与 versionCode）
  */
-private fun getVersionName(context: Context): String {
+private fun getVersionInfo(context: Context): Pair<String, Long> {
     return try {
         val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        packageInfo.versionName ?: "1.0"
+        (packageInfo.versionName ?: "1.0") to packageInfo.longVersionCode
     } catch (e: Exception) {
-        "1.0"
+        "1.0" to 0L
     }
 }
 
 /**
  * 侧边栏内容组件
- * 包含应用标题、菜单项（主要功能：数据库管理、设置；关于：开发者页、关于应用）
+ * 包含应用标题、菜单项（主要功能：数据库管理、DataBase；应用：应用设置、开发者页、关于应用）
  */
 @Composable
 private fun DrawerContent(
@@ -338,7 +341,7 @@ private fun DrawerContent(
     currentNavigation: DatabaseNavigation
 ) {
     val context = LocalContext.current
-    val versionName = getVersionName(context)
+    val (versionName, versionCode) = getVersionInfo(context)
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -402,33 +405,32 @@ private fun DrawerContent(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // DataBase 浏览页（左侧数据库 + 右侧表列表）
+        // DataBase 浏览页（左侧数据库 + 右侧表列表，使用 aqq 模块图标）
         DrawerMenuItem(
-            icon = Icons.Filled.TableChart,
+            icon = painterResource(R.drawable.ic_aqq_24dp),
+            iconTint = Color.Unspecified,
             label = stringResource(R.string.menu_database_browser),
             selected = currentNavigation is DatabaseNavigation.DataBaseBrowser,
             onClick = onDataBaseClick
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // 设置
-        DrawerMenuItem(
-            icon = Icons.Filled.Settings,
-            label = stringResource(R.string.menu_settings),
-            selected = currentNavigation is DatabaseNavigation.Settings,
-            onClick = onSettingsClick
-        )
-
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 关于分组
+        // 应用分组
         Text(
             text = stringResource(R.string.drawer_section_about),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp),
             fontWeight = FontWeight.SemiBold
+        )
+
+        // 应用设置
+        DrawerMenuItem(
+            icon = Icons.Filled.Settings,
+            label = stringResource(R.string.menu_settings),
+            selected = currentNavigation is DatabaseNavigation.Settings,
+            onClick = onSettingsClick
         )
 
         // 开发者页
@@ -461,7 +463,7 @@ private fun DrawerContent(
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             Text(
-                text = "DTool v$versionName",
+                text = "${stringResource(R.string.app_version_name)} v$versionName ($versionCode)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center,
@@ -472,7 +474,7 @@ private fun DrawerContent(
 }
 
 /**
- * 单个侧边栏菜单项
+ * 单个侧边栏菜单项（矢量图标版本）
  * 选中状态高亮显示，未选中状态带边框和点击效果
  */
 @Composable
@@ -482,13 +484,34 @@ private fun DrawerMenuItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    DrawerMenuItem(
+        icon = rememberVectorPainter(icon),
+        label = label,
+        selected = selected,
+        onClick = onClick
+    )
+}
+
+/**
+ * 单个侧边栏菜单项
+ * [iconTint] 为 null 时跟随主题着色；传入 [Color.Unspecified] 保留图标原始颜色
+ */
+@Composable
+private fun DrawerMenuItem(
+    icon: Painter,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    iconTint: Color? = null
+) {
     if (selected) {
         NavigationDrawerItem(
             icon = {
                 Icon(
-                    imageVector = icon,
+                    painter = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
+                    tint = iconTint ?: LocalContentColor.current
                 )
             },
             label = {
@@ -537,10 +560,10 @@ private fun DrawerMenuItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = label,

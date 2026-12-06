@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Datenbankverwaltungstool</string>
     <string name="menu_database">Datenbankverwaltung</string>
-    <string name="menu_settings">Einstellungen</string>
+    <string name="menu_settings">App-Einstellungen</string>
 
     <!-- About Card -->
     <string name="title_about">Über</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Batch-Modus</string>
     <string name="cd_exit_batch_mode">Batch-Modus beenden</string>
     <string name="database_storage">Datenbankspeicher</string>
-    <string name="drawer_section_about">Über</string>
+    <string name="drawer_section_about">App</string>
     <string name="drawer_section_main">Hauptfunktionen</string>
     <string name="dynamic_color">Dynamische Farbe</string>
     <string name="dynamic_color_subtitle">Wallpaper-Farben folgen (Android 12+)</string>

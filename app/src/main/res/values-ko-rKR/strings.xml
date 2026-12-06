@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">데이터베이스 관리 도구</string>
     <string name="menu_database">데이터베이스 관리</string>
-    <string name="menu_settings">설정</string>
+    <string name="menu_settings">앱 설정</string>
 
     <!-- About Card -->
     <string name="title_about">정보</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">일괄 관리</string>
     <string name="cd_exit_batch_mode">일괄 관리 종료</string>
     <string name="database_storage">데이터베이스 저장 공간</string>
-    <string name="drawer_section_about">정보</string>
+    <string name="drawer_section_about">앱</string>
     <string name="drawer_section_main">주요 기능</string>
     <string name="dynamic_color">다이내믹 컬러</string>
     <string name="dynamic_color_subtitle">배경화면 색상 따르기 (Android 12+)</string>

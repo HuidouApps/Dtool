@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">ডেটাবেস ব্যবস্থাপনা টুল</string>
     <string name="menu_database">ডেটাবেস ব্যবস্থাপনা</string>
-    <string name="menu_settings">সেটিংস</string>
+    <string name="menu_settings">অ্যাপ সেটিংস</string>
 
     <!-- About Card -->
     <string name="title_about">সম্পর্কে</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">ব্যাচ মোড</string>
     <string name="cd_exit_batch_mode">ব্যাচ মোড থেকে প্রস্থান</string>
     <string name="database_storage">ডাটাবেস স্টোরেজ</string>
-    <string name="drawer_section_about">পরিচিতি</string>
+    <string name="drawer_section_about">অ্যাপ</string>
     <string name="drawer_section_main">প্রধান বৈশিষ্ট্য</string>
     <string name="dynamic_color">ডায়নামিক রঙ</string>
     <string name="dynamic_color_subtitle">ওয়ালপেপারের রঙ অনুসরণ করুন (Android 12+)</string>

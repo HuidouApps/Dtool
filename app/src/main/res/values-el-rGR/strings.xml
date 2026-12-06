@@ -121,7 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Εργαλείο διαχείρισης βάσεων δεδομένων</string>
     <string name="menu_database">Διαχείριση βάσεων δεδομένων</string>
-    <string name="menu_settings">Ρυθμίσεις</string>
+    <string name="menu_settings">Ρυθμίσεις εφαρμογής</string>
 
     <!-- About Card -->
     <string name="title_about">Σχετικά</string>
@@ -149,7 +149,7 @@
     <string name="cd_batch_mode">Μαζική λειτουργία</string>
     <string name="cd_exit_batch_mode">Έξοδος από μαζική λειτουργία</string>
     <string name="database_storage">Αποθήκευση βάσεων δεδομένων</string>
-    <string name="drawer_section_about">Σχετικά</string>
+    <string name="drawer_section_about">Εφαρμογή</string>
     <string name="drawer_section_main">Κύριες λειτουργίες</string>
     <string name="dynamic_color">Δυναμικό χρώμα</string>
     <string name="dynamic_color_subtitle">Ακολουθήστε τα χρώματα της ταπετσαρίας (Android 12+)</string>

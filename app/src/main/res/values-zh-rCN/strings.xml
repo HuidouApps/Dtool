@@ -120,7 +120,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">数据库管理工具</string>
     <string name="menu_database">数据库管理</string>
-    <string name="menu_settings">设置</string>
+    <string name="menu_settings">应用设置</string>
 
     <!-- About Card -->
     <string name="title_about">关于</string>
@@ -148,7 +148,7 @@
     <string name="cd_batch_mode">批量管理</string>
     <string name="cd_exit_batch_mode">退出批量管理</string>
     <string name="database_storage">数据库存储</string>
-    <string name="drawer_section_about">关于</string>
+    <string name="drawer_section_about">应用</string>
     <string name="drawer_section_main">主要功能</string>
     <string name="dynamic_color">动态颜色</string>
     <string name="dynamic_color_subtitle">跟随壁纸配色（Android 12+）</string>
