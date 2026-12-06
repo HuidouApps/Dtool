@@ -10,7 +10,7 @@ Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose �
 
 - **类型**: Android Application
 - **包名**: `dev.huidou.util`
-- **版本**: versionCode `260046`，versionName `26.8.19-<7 位 git hash>`
+- **版本**: versionCode = `baseVersionCode` 260000 + git 提交数，versionName = `baseVersionName` `26.12.06` + `-<7 位 git hash>`（常量在 `app/build.gradle.kts` 顶部计算）
 - **SDK**: compileSdk 37.2 / minSdk 29 / targetSdk 36，Java 21
 - **ABI**: `arm64-v8a`、`x86_64`
 - **UI 结构**（Material3 + Compose，单 Activity）:
@@ -40,11 +40,10 @@ Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose �
   - `AppDatabase`（数据库名 `app_database`，Room + KSP）
   - `DatabaseRepository`
 
-### 3. aqq 模块（保留参考模块）
+### 3. aqq 模块（已移除）
 
-- 原独立应用（`dev.huidou.db`），源码已并入 app 的 `dev.huidou.db.*` 包
-- 仍保留在 `settings.gradle.kts` 注册（便于 IDE 解析），但 app 不依赖它、CI 不构建它
-- 日常构建（`:app:assembleDebug/Release`）不会编译 aqq；仅全量 `gradlew build` 才会产出其 APK
+- 原独立应用（`dev.huidou.db`）的全部功能已合并进 app 的 `dev.huidou.db.*` 包
+- `settings.gradle.kts` 仅注册 `:app` 与 `:database`，aqq 模块及其源码目录已不存在
 
 ## 数据库技术
 
@@ -121,8 +120,9 @@ AIDL 接口定义：`app/src/main/aidl/dev/huidou/db/aidl/IDatabaseService.aidl`
 ./gradlew :database:assembleDebug
 ```
 
-- 运行：Android Studio 运行配置选择 `app`（aqq 已不作为构建目标）
-- CI：`.github/workflows/android.yml` 与 `release.yml` 仅构建 app（含 database 依赖），不构建 aqq
+- 运行：Android Studio 运行配置选择 `app`
+- CI：`.github/workflows/android.yml`（debug）与 `release.yml`（release）均使用 JDK 21，仅构建 app（含 database 依赖）
+- 发布版本号从 `app/build.gradle.kts` 的 `baseVersionName` 常量提取（APK 命名 `DBTool-v<baseVersionName>-U-R.apk`）
 
 ## 架构说明
 
@@ -138,4 +138,4 @@ MainActivity（主题 + ThemeViewModel）
     └── AboutApp / About / OpenSourceLicenses
 ```
 
-app 是唯一应用模块，database 为共享库模块（Room），aqq 仅作为历史参考保留在源码树中。
+app 是唯一应用模块，database 为共享库模块（Room）。
