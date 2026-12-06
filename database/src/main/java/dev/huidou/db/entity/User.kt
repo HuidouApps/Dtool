@@ -1,4 +1,4 @@
-package dev.huidou.database.entity
+package dev.huidou.db.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

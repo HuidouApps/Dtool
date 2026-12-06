@@ -1,11 +1,11 @@
-package dev.huidou.database
+package dev.huidou.db
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import dev.huidou.database.dao.UserDao
-import dev.huidou.database.entity.User
+import dev.huidou.db.dao.UserDao
+import dev.huidou.db.entity.User
 
 @Database(entities = [User::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {

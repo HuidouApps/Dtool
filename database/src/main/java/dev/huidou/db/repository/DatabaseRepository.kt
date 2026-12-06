@@ -1,7 +1,7 @@
-package dev.huidou.database.repository
+package dev.huidou.db.repository
 
-import dev.huidou.database.AppDatabase
-import dev.huidou.database.entity.User
+import dev.huidou.db.AppDatabase
+import dev.huidou.db.entity.User
 import kotlinx.coroutines.flow.Flow
 
 class DatabaseRepository(private val database: AppDatabase) {

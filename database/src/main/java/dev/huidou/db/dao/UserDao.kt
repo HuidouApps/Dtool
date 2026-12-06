@@ -1,7 +1,7 @@
-package dev.huidou.database.dao
+package dev.huidou.db.dao
 
 import androidx.room.*
-import dev.huidou.database.entity.User
+import dev.huidou.db.entity.User
 import kotlinx.coroutines.flow.Flow
 
 @Dao

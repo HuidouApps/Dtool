@@ -1,6 +1,6 @@
 package dev.huidou.db.service
 
-import dev.huidou.database.entity.User
+import dev.huidou.db.entity.User
 
 /**
  * 数据库服务接口 - 用于跨应用通信

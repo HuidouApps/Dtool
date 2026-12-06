@@ -6,9 +6,9 @@ import android.content.UriMatcher
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
-import dev.huidou.database.AppDatabase
-import dev.huidou.database.entity.User
-import dev.huidou.database.repository.DatabaseRepository
+import dev.huidou.db.AppDatabase
+import dev.huidou.db.entity.User
+import dev.huidou.db.repository.DatabaseRepository
 import kotlinx.coroutines.runBlocking
 
 class DatabaseContentProvider : ContentProvider() {
