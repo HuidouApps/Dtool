@@ -13,6 +13,9 @@ import dev.huidou.util.ui.theme.ThemeMode
 import dev.huidou.util.ui.theme.ThemeViewModel
 import dev.huidou.util.ui.theme.isDarkTheme
 
+/**
+ * 应用入口 Activity：装配主题（跟随系统 / 浅色 / 深色 / 动态取色）并承载主界面。
+ */
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
