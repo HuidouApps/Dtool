@@ -27,5 +27,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Dtool"
 include(":app")
-include(":aqq")
+
 include(":database")

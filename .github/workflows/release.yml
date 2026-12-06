@@ -9,11 +9,6 @@ on:
         required: true
         default: true
         type: boolean
-      build_aqq:
-        description: '构建aqq模块'
-        required: true
-        default: true
-        type: boolean
       tag_name:
         description: 'Release标签（如v1.0.0，留空则自动生成）'
         required: false
@@ -37,9 +32,9 @@ permissions:
 
 jobs:
   build:
-    name: Build Release APKs
+    name: Build Release APK
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' || github.event.inputs.build_aqq == 'true' }}
+    if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' }}
 
     steps:
     - name: Checkout code
@@ -66,12 +61,7 @@ jobs:
       id: get_app_version
       run: echo "version=$(grep 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')" >> $GITHUB_OUTPUT
 
-    - name: Get aqq version
-      id: get_aqq_version
-      run: echo "version=$(grep 'versionName' aqq/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')" >> $GITHUB_OUTPUT
-
     - name: Build Release APK (app)
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' }}
       run: |
         ./gradlew :app:assembleRelease \
           -Pandroid.injected.signing.store.file=$(pwd)/sign_key \
@@ -79,38 +69,14 @@ jobs:
           -Pandroid.injected.signing.key.alias=${{ secrets.SIGN_KEY_ALIAS }} \
           -Pandroid.injected.signing.key.password=${{ secrets.SIGN_KEY_PASSWD }}
 
-    - name: Build Release APK (aqq)
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_aqq == 'true' }}
-      run: |
-        ./gradlew :aqq:assembleRelease \
-          -Pandroid.injected.signing.store.file=$(pwd)/sign_key \
-          -Pandroid.injected.signing.store.password=${{ secrets.SIGN_KEY_PASSWD }} \
-          -Pandroid.injected.signing.key.alias=${{ secrets.SIGN_KEY_ALIAS }} \
-          -Pandroid.injected.signing.key.password=${{ secrets.SIGN_KEY_PASSWD }}
-
     - name: Rename APK to DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' }}
       run: mv build/app/outputs/apk/release/*.apk build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
 
-    - name: Rename APK to DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_aqq == 'true' }}
-      run: mv build/aqq/outputs/apk/release/*.apk build/aqq/outputs/apk/release/DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk
-
     - name: Upload app release APK
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
         path: build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
-        if-no-files-found: error
-        retention-days: 3
-
-    - name: Upload aqq release APK
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_aqq == 'true' }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk
-        path: build/aqq/outputs/apk/release/DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk
         if-no-files-found: error
         retention-days: 3
 
@@ -130,22 +96,10 @@ jobs:
       id: get_app_version
       run: echo "version=$(grep 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')" >> $GITHUB_OUTPUT
     
-    - name: Get aqq version
-      id: get_aqq_version
-      run: echo "version=$(grep 'versionName' aqq/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')" >> $GITHUB_OUTPUT
-    
     - name: Download app APK
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_app == 'true' }}
       uses: actions/download-artifact@v4
       with:
         name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
-        path: ./artifacts
-
-    - name: Download aqq APK
-      if: ${{ github.event_name == 'push' || github.event.inputs.build_aqq == 'true' }}
-      uses: actions/download-artifact@v4
-      with:
-        name: DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk
         path: ./artifacts
     
     - name: Determine tag name
@@ -220,9 +174,6 @@ jobs:
           echo "" >> $GITHUB_OUTPUT
           if [ -f "./artifacts/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk" ]; then
             echo "- DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk" >> $GITHUB_OUTPUT
-          fi
-          if [ -f "./artifacts/DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk" ]; then
-            echo "- DataBase-v${{ steps.get_aqq_version.outputs.version }}-U-R.apk" >> $GITHUB_OUTPUT
           fi
           echo "EOF" >> $GITHUB_OUTPUT
         fi

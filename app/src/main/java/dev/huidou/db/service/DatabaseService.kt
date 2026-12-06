@@ -10,13 +10,13 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * 数据库服务 - 通过 AIDL 提供跨应用数据库访问
+ * 数据库服务 - 通过 AIDL 提供数据库访问（合并自 aqq 模块）
  */
 class DatabaseService : Service() {
     
     companion object {
         private const val TAG = "DatabaseService"
-        const val ACTION_BIND = "dev.huidou.db.action.BIND_DATABASE_SERVICE"
+        const val ACTION_BIND = "dev.huidou.util.action.BIND_DATABASE_SERVICE"
     }
     
     private val binder = object : IDatabaseService.Stub() {

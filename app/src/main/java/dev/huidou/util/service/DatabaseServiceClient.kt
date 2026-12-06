@@ -8,18 +8,17 @@ import android.os.IBinder
 import android.os.RemoteException
 import android.util.Log
 import dev.huidou.db.aidl.IDatabaseService
+import dev.huidou.db.service.DatabaseService
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 数据库服务客户端 - 通过 AIDL 连接到 aqq 应用的 DatabaseService
+ * 数据库服务客户端 - 通过 AIDL 连接到本应用的 DatabaseService（合并自 aqq）
  */
 class DatabaseServiceClient(private val context: Context) {
     
     companion object {
         private const val TAG = "DatabaseServiceClient"
-        private const val SERVICE_ACTION = "dev.huidou.db.action.BIND_DATABASE_SERVICE"
-        private const val SERVICE_PACKAGE = "dev.huidou.db"
     }
     
     private var databaseService: IDatabaseService? = null
@@ -39,12 +38,11 @@ class DatabaseServiceClient(private val context: Context) {
             return
         }
         
-        val intent = Intent(SERVICE_ACTION).apply {
-            setPackage(SERVICE_PACKAGE)
-        }
+        // 显式绑定本应用的 DatabaseService
+        val intent = Intent(context, DatabaseService::class.java)
         
+        Log.d(TAG, "Intent component: ${intent.component}")
         Log.d(TAG, "Intent action: ${intent.action}")
-        Log.d(TAG, "Intent package: ${intent.`package`}")
         
         serviceConnection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {

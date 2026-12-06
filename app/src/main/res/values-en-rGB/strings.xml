@@ -121,6 +121,7 @@
     <string name="drawer_title">DBTool</string>
     <string name="drawer_subtitle">Database Management Tool</string>
     <string name="menu_database">Database Management</string>
+    <string name="menu_database_browser">DataBase</string>
     <string name="menu_settings">Settings</string>
 
     <!-- About Card -->
@@ -148,12 +149,19 @@
     <string name="cd_batch_actions">Batch actions</string>
     <string name="cd_batch_mode">Batch mode</string>
     <string name="cd_exit_batch_mode">Exit batch mode</string>
+    <string name="cd_database">Database</string>
     <string name="database_storage">Database storage</string>
     <string name="drawer_section_about">About</string>
     <string name="drawer_section_main">Main</string>
     <string name="dynamic_color">Dynamic color</string>
     <string name="dynamic_color_subtitle">Follow wallpaper colors (Android 12+)</string>
+    <string name="hint_select_database">Select a database from the left</string>
     <string name="label_db_storage">%1$d databases · %2$s used</string>
+    <string name="label_current_database">Current: %s</string>
+    <string name="label_database">Database</string>
+    <string name="label_no_tables">No tables in this database</string>
+    <string name="label_select_database">Select a database</string>
+    <string name="label_table_count">Tables (%d)</string>
     <string name="label_new_database_name">New name</string>
     <string name="label_selected_count">%d selected</string>
     <string name="license_desc_androidx">Core KTX, Lifecycle, Activity, DataStore, Room, etc.</string>
@@ -173,10 +181,12 @@
     <string name="msg_rename_conflict">A database with this name already exists</string>
     <string name="msg_rename_duplicate">Names in the batch cannot be duplicated</string>
     <string name="msg_rename_invalid_char">Name cannot contain / or \</string>
+    <string name="msg_database_list_refreshed">Database list refreshed</string>
     <string name="msg_rename_invalid_extension">Name must end with .db or .sqlite</string>
     <string name="section_about">About</string>
     <string name="section_storage">Storage</string>
     <string name="title_batch_delete">Batch Delete</string>
     <string name="title_batch_rename">Batch Rename</string>
+    <string name="title_database_list">Database List</string>
     <string name="title_open_source_licenses">Open source licences</string>
 </resources>

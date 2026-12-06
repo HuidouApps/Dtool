@@ -14,7 +14,7 @@ import kotlinx.coroutines.runBlocking
 class DatabaseContentProvider : ContentProvider() {
     
     companion object {
-        const val AUTHORITY = "dev.huidou.db.provider"
+        const val AUTHORITY = "dev.huidou.util.provider"
         const val PATH_USERS = "users"
         
         val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_USERS")

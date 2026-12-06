@@ -5,14 +5,15 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.util.Log
+import dev.huidou.db.provider.DatabaseContentProvider
 
 /**
- * 数据库客户端 - 通过 ContentProvider 访问 aqq 的数据库
+ * 数据库客户端 - 通过 ContentProvider 访问本应用的用户表（合并自 aqq）
  */
 class DatabaseClient(private val context: Context) {
     
     companion object {
-        const val AUTHORITY = "dev.huidou.db.provider"
+        const val AUTHORITY = DatabaseContentProvider.AUTHORITY
         val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/users")
         
         const val COLUMN_ID = "id"

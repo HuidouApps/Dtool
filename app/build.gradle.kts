@@ -112,6 +112,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.appcompat)
 
+    // Room 数据库模块（User 实体/DAO/Repository，供 ContentProvider 使用，合并自 aqq）
+    implementation(project(":database"))
+    implementation(libs.androidx.room.runtime)
+
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
@@ -122,7 +126,6 @@ dependencies {
 tasks.configureEach {
     when {
         name.startsWith("assemble") || name.startsWith("install") -> {
-            dependsOn(":aqq:$name")
             if (name.contains("Release", ignoreCase = true)) {
                 dependsOn(":database:assembleRelease")
             } else {

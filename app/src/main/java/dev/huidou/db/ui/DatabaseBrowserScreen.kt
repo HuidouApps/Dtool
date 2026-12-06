@@ -10,12 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
-import dev.huidou.db.R
+import dev.huidou.util.R
 import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -23,7 +22,9 @@ import android.widget.Toast
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun DatabaseBrowserScreen() {
+fun DatabaseBrowserScreen(
+    onMenuClick: () -> Unit = {}
+) {
     val context = LocalContext.current
     
     var databases by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -45,6 +46,7 @@ fun DatabaseBrowserScreen() {
     }
     
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = { 
@@ -57,14 +59,22 @@ fun DatabaseBrowserScreen() {
                     }
                 },
                 navigationIcon = {
+                    IconButton(onClick = onMenuClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_list),
+                            contentDescription = stringResource(R.string.cd_open_settings)
+                        )
+                    }
+                },
+                actions = {
                     Box(
                         modifier = Modifier
-                            .padding(start = 16.dp)
+                            .padding(end = 8.dp)
                             .combinedClickable(
                                 onClick = { },
                                 onLongClick = {
                                     databases = getDatabaseList(context)
-                                    Toast.makeText(context, "数据库列表已刷新", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.msg_database_list_refreshed), Toast.LENGTH_SHORT).show()
                                 }
                             )
                     ) {

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.*
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.runtime.*
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.huidou.db.ui.DatabaseBrowserScreen
 import dev.huidou.util.R
 import dev.huidou.util.ui.database.DataBrowserScreen
 import dev.huidou.util.ui.database.DatabaseListScreen
@@ -48,6 +50,7 @@ import kotlinx.coroutines.launch
 
 sealed class DatabaseNavigation {
     object DatabaseList : DatabaseNavigation()
+    object DataBaseBrowser : DatabaseNavigation()
     data class TableList(val dbName: String) : DatabaseNavigation()
     data class DataBrowser(val dbName: String, val tableName: String) : DatabaseNavigation()
     object Settings : DatabaseNavigation()
@@ -74,6 +77,11 @@ fun DatabaseManagementScreen(
         is DatabaseNavigation.DataBrowser -> {
             BackHandler {
                 navigation = DatabaseNavigation.TableList(currentNav.dbName)
+            }
+        }
+        is DatabaseNavigation.DataBaseBrowser -> {
+            BackHandler {
+                navigation = DatabaseNavigation.DatabaseList
             }
         }
         is DatabaseNavigation.Settings -> {
@@ -118,6 +126,10 @@ fun DatabaseManagementScreen(
                         navigation = DatabaseNavigation.DatabaseList
                         scope.launch { drawerState.close() }
                     },
+                    onDataBaseClick = {
+                        navigation = DatabaseNavigation.DataBaseBrowser
+                        scope.launch { drawerState.close() }
+                    },
                     onSettingsClick = {
                         navigation = DatabaseNavigation.Settings
                         scope.launch { drawerState.close() }
@@ -148,6 +160,8 @@ fun DatabaseManagementScreen(
                     val isForward = when {
                         initialState is DatabaseNavigation.DatabaseList && targetState is DatabaseNavigation.TableList -> true
                         initialState is DatabaseNavigation.TableList && targetState is DatabaseNavigation.DataBrowser -> true
+                        // 从侧边栏进入 DataBase 浏览页视为前进
+                        targetState is DatabaseNavigation.DataBaseBrowser -> true
                         // 从侧边栏进入开发者页/关于应用视为前进
                         targetState is DatabaseNavigation.About || targetState is DatabaseNavigation.AboutApp -> true
                         // 从开发者页/关于应用返回主页视为后退
@@ -158,6 +172,8 @@ fun DatabaseManagementScreen(
                         // 从开源许可返回设置页视为后退
                         targetState is DatabaseNavigation.Settings && initialState is DatabaseNavigation.OpenSourceLicenses -> false
                         targetState is DatabaseNavigation.DatabaseList && initialState is DatabaseNavigation.TableList -> false
+                        // 从 DataBase 浏览页返回主页视为后退
+                        targetState is DatabaseNavigation.DatabaseList && initialState is DatabaseNavigation.DataBaseBrowser -> false
                         targetState is DatabaseNavigation.TableList && initialState is DatabaseNavigation.DataBrowser -> false
                         else -> true // 默认使用前进动画
                     }
@@ -251,6 +267,13 @@ fun DatabaseManagementScreen(
                             }
                         )
                     }
+                    is DatabaseNavigation.DataBaseBrowser -> {
+                        DatabaseBrowserScreen(
+                            onMenuClick = {
+                                scope.launch { drawerState.open() }
+                            }
+                        )
+                    }
                     is DatabaseNavigation.Settings -> {
                         SettingsScreen(
                             onMenuClick = {
@@ -308,6 +331,7 @@ private fun getVersionName(context: Context): String {
 @Composable
 private fun DrawerContent(
     onDatabaseClick: () -> Unit,
+    onDataBaseClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onAboutAppClick: () -> Unit,
@@ -374,6 +398,16 @@ private fun DrawerContent(
                 currentNavigation is DatabaseNavigation.TableList ||
                 currentNavigation is DatabaseNavigation.DataBrowser,
             onClick = onDatabaseClick
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // DataBase 浏览页（左侧数据库 + 右侧表列表）
+        DrawerMenuItem(
+            icon = Icons.Filled.TableChart,
+            label = stringResource(R.string.menu_database_browser),
+            selected = currentNavigation is DatabaseNavigation.DataBaseBrowser,
+            onClick = onDataBaseClick
         )
 
         Spacer(modifier = Modifier.height(4.dp))

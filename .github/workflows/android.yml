@@ -5,9 +5,9 @@ on:
     branches: [ master ]
     paths:
       - 'app/src/**'
-      - 'aqq/src/**'
+      - 'database/src/**'
       - 'app/build.gradle.kts'
-      - 'aqq/build.gradle.kts'
+      - 'database/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
@@ -17,7 +17,7 @@ on:
 
 jobs:
   build:
-    name: Build App & Aqq Modules
+    name: Build App Module
     runs-on: ubuntu-latest
 
     steps:
@@ -42,32 +42,23 @@ jobs:
     - name: Decode Keystore
       run: echo "${{ secrets.DEBUG_STORE }}" | base64 --decode > debug.keystore
 
-    # app 模块的 assemble 已依赖 aqq / database，一次构建即可产出全部 APK
-    - name: Build Debug APKs (app + aqq)
+    # app 模块的 assemble 已依赖 database，一次构建即可产 APK
+    - name: Build Debug APK (app)
       run: |
-        ./gradlew :app:assembleDebug :aqq:assembleDebug \
+        ./gradlew :app:assembleDebug \
           -Pandroid.injected.signing.store.file=$(pwd)/debug.keystore \
           -Pandroid.injected.signing.store.password=${{ secrets.DEBUG_PASSD }} \
           -Pandroid.injected.signing.key.alias=${{ secrets.DEBUG_ALIAS }} \
           -Pandroid.injected.signing.key.password=${{ secrets.DEBUG_PASSD }}
 
-    - name: Rename APKs
+    - name: Rename APK
       run: |
         mv build/app/outputs/apk/debug/*.apk build/app/outputs/apk/debug/DBTool-Debug.apk
-        mv build/aqq/outputs/apk/debug/*.apk build/aqq/outputs/apk/debug/DataBase-Debug.apk
 
     - name: Upload app debug APK
       uses: actions/upload-artifact@v4
       with:
         name: DBTool-Debug.apk
         path: build/app/outputs/apk/debug/DBTool-Debug.apk
-        if-no-files-found: error
-        retention-days: 7
-
-    - name: Upload aqq debug APK
-      uses: actions/upload-artifact@v4
-      with:
-        name: DataBase-Debug.apk
-        path: build/aqq/outputs/apk/debug/DataBase-Debug.apk
         if-no-files-found: error
         retention-days: 7

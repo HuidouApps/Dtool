@@ -8,10 +8,6 @@
     <uses-permission
         android:name="dev.huidou.util.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
-    <!-- 允许访问 aqq 应用的 ContentProvider -->
-    <queries>
-        <package android:name="dev.huidou.db" />
-    </queries>
 
     <application
         android:allowBackup="true"
@@ -41,6 +37,33 @@
         <meta-data
             android:name="dev.huidou.db"
             android:value="true" />
+
+        <!-- ContentProvider：用户表数据访问（合并自 aqq） -->
+        <provider
+            android:name="dev.huidou.db.provider.DatabaseContentProvider"
+            android:authorities="dev.huidou.util.provider"
+            android:enabled="true"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <!-- ContentProvider：通用数据库管理（合并自 aqq） -->
+        <provider
+            android:name="dev.huidou.db.provider.UniversalDatabaseProvider"
+            android:authorities="dev.huidou.util.universal"
+            android:enabled="true"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <!-- AIDL 数据库服务（合并自 aqq） -->
+        <service
+            android:name="dev.huidou.db.service.DatabaseService"
+            android:enabled="true"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="dev.huidou.util.action.BIND_DATABASE_SERVICE" />
+            </intent-filter>
+        </service>
 
         <!-- 应用内语言持久化（AppCompat autoStoreLocales 开启；Android 13+ 由系统 LocaleManager 存储） -->
         <service

@@ -20,7 +20,7 @@ import java.io.File
 class UniversalDatabaseProvider : ContentProvider() {
     
     companion object {
-        const val AUTHORITY = "dev.huidou.db.universal"
+        const val AUTHORITY = "dev.huidou.util.universal"
         
         // URI 路径
         const val PATH_DATABASES = "databases"
