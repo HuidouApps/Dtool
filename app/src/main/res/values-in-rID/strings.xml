@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Buat Basis Data</string>
     <string name="label_database_name">Nama Basis Data</string>
-    <string name="placeholder_database_name">contoh: basis_data_saya.db</string>
+    <string name="placeholder_database_name">contoh: basis_data_saya.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Pengelolaan Tabel</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Nama ini sudah ada</string>
     <string name="msg_rename_duplicate">Nama dalam batch tidak boleh duplikat</string>
     <string name="msg_rename_invalid_char">Nama tidak boleh mengandung / atau \</string>
-    <string name="msg_rename_invalid_extension">Nama harus diakhiri dengan .db atau .sqlite</string>
+    <string name="msg_rename_invalid_extension">Nama harus diakhiri dengan .sqlite</string>
     <string name="section_about">Tentang</string>
     <string name="section_storage">Penyimpanan</string>
     <string name="title_batch_delete">Hapus massal</string>

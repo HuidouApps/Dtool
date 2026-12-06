@@ -17,6 +17,20 @@ class DatabaseService : Service() {
     companion object {
         private const val TAG = "DatabaseService"
         const val ACTION_BIND = "dev.huidou.util.action.BIND_DATABASE_SERVICE"
+
+        /**
+         * 规范化数据库文件名：统一使用 .sqlite 后缀，
+         * 未指定后缀或误用 .db 时自动转换为 .sqlite（列表只收录 .sqlite）
+         */
+        private fun normalizeDatabaseFileName(name: String): String {
+            val trimmed = name.trim()
+            val base = if (trimmed.endsWith(".db", ignoreCase = true)) {
+                trimmed.dropLast(3)
+            } else {
+                trimmed
+            }
+            return if (base.endsWith(".sqlite", ignoreCase = true)) base else "$base.sqlite"
+        }
     }
     
     private val binder = object : IDatabaseService.Stub() {
@@ -28,7 +42,7 @@ class DatabaseService : Service() {
                 // 使用 Android 标准 API 获取数据库列表
                 val context = this@DatabaseService
                 val dbList = context.databaseList()
-                    .filter { it.endsWith(".db") || it.endsWith(".sqlite") }
+                    .filter { it.endsWith(".sqlite") }
                     .sorted()
                 
                 Log.d(TAG, "Found ${dbList.size} databases: ${dbList.joinToString()}")
@@ -41,11 +55,12 @@ class DatabaseService : Service() {
         
         override fun createDatabase(dbName: String): Boolean {
             return try {
-                val dbFile = getDatabasePath(dbName)
+                val fileName = normalizeDatabaseFileName(dbName)
+                val dbFile = getDatabasePath(fileName)
                 dbFile.parentFile?.mkdirs()
                 val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dbFile, null)
                 db.close()
-                Log.d(TAG, "Database created: $dbName")
+                Log.d(TAG, "Database created: $fileName")
                 true
             } catch (e: Exception) {
                 Log.e(TAG, "Error creating database: $dbName", e)
@@ -113,7 +128,7 @@ class DatabaseService : Service() {
         override fun getDatabasesTotalSize(): Long {
             return try {
                 databaseList()
-                    .filter { it.endsWith(".db") || it.endsWith(".sqlite") }
+                    .filter { it.endsWith(".sqlite") }
                     .sumOf { getDatabasePath(it).length() }
             } catch (e: Exception) {
                 Log.e(TAG, "Error computing databases total size", e)

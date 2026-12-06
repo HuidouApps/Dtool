@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Создать базу данных</string>
     <string name="label_database_name">Имя базы данных</string>
-    <string name="placeholder_database_name">например: my_database.db</string>
+    <string name="placeholder_database_name">например: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Управление таблицами</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Это имя уже существует</string>
     <string name="msg_rename_duplicate">Имена в пакете не могут повторяться</string>
     <string name="msg_rename_invalid_char">Имя не может содержать / или \</string>
-    <string name="msg_rename_invalid_extension">Имя должно заканчиваться на .db или .sqlite</string>
+    <string name="msg_rename_invalid_extension">Имя должно заканчиваться на .sqlite</string>
     <string name="section_about">О программе</string>
     <string name="section_storage">Хранилище</string>
     <string name="title_batch_delete">Пакетное удаление</string>

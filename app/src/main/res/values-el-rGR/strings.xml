@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Δημιουργία βάσης δεδομένων</string>
     <string name="label_database_name">Όνομα βάσης δεδομένων</string>
-    <string name="placeholder_database_name">π.χ.: my_database.db</string>
+    <string name="placeholder_database_name">π.χ.: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Διαχείριση πινάκων</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Αυτό το όνομα υπάρχει ήδη</string>
     <string name="msg_rename_duplicate">Τα ονόματα στο σύνολο δεν μπορούν να επαναλαμβάνονται</string>
     <string name="msg_rename_invalid_char">Το όνομα δεν μπορεί να περιέχει / ή \</string>
-    <string name="msg_rename_invalid_extension">Το όνομα πρέπει να τελειώνει σε .db ή .sqlite</string>
+    <string name="msg_rename_invalid_extension">Το όνομα πρέπει να τελειώνει σε .sqlite</string>
     <string name="section_about">Σχετικά</string>
     <string name="section_storage">Αποθήκευση</string>
     <string name="title_batch_delete">Μαζική διαγραφή</string>

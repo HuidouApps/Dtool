@@ -32,11 +32,9 @@
         </activity>
 
         <meta-data
-            android:name="fun.huidou.app"
-            android:value="true" />
-        <meta-data
             android:name="dev.huidou.db"
-            android:value="true" />
+            android:value="true"
+            android:resource="@string/app_merged" />
 
         <!-- ContentProvider：用户表数据访问（合并自 aqq） -->
         <provider

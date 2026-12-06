@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Crea database</string>
     <string name="label_database_name">Nome del database</string>
-    <string name="placeholder_database_name">es: mio_database.db</string>
+    <string name="placeholder_database_name">es: mio_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Gestione tabelle</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Questo nome esiste già</string>
     <string name="msg_rename_duplicate">I nomi nel batch non possono essere duplicati</string>
     <string name="msg_rename_invalid_char">Il nome non può contenere / o \</string>
-    <string name="msg_rename_invalid_extension">Il nome deve terminare con .db o .sqlite</string>
+    <string name="msg_rename_invalid_extension">Il nome deve terminare con .sqlite</string>
     <string name="section_about">Informazioni</string>
     <string name="section_storage">Archiviazione</string>
     <string name="title_batch_delete">Eliminazione batch</string>

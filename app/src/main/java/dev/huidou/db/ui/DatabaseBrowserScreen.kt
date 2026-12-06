@@ -18,6 +18,7 @@ import dev.huidou.util.R
 import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
 import android.widget.Toast
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -59,28 +60,24 @@ fun DatabaseBrowserScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_list),
-                            contentDescription = stringResource(R.string.cd_open_settings)
-                        )
-                    }
-                },
-                actions = {
+                    // 点击呼出侧栏，长按刷新数据库列表
                     Box(
                         modifier = Modifier
-                            .padding(end = 8.dp)
+                            .padding(horizontal = 4.dp)
+                            .size(48.dp)
+                            .clip(CircleShape)
                             .combinedClickable(
-                                onClick = { },
+                                onClick = onMenuClick,
                                 onLongClick = {
                                     databases = getDatabaseList(context)
                                     Toast.makeText(context, context.getString(R.string.msg_database_list_refreshed), Toast.LENGTH_SHORT).show()
                                 }
-                            )
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_db_24dp),
-                            contentDescription = stringResource(R.string.cd_database)
+                            painter = painterResource(R.drawable.ic_list),
+                            contentDescription = stringResource(R.string.cd_open_settings)
                         )
                     }
                 }
@@ -194,7 +191,7 @@ fun DatabaseBrowserScreen(
 private fun getDatabaseList(context: android.content.Context): List<String> {
     val dbPath = context.getDatabasePath("dummy").parentFile
     return dbPath?.listFiles { file ->
-        file.name.endsWith(".db") || file.name.endsWith(".sqlite")
+        file.name.endsWith(".sqlite")
     }?.map { it.name }?.sorted() ?: emptyList()
 }
 

@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">データベースを作成</string>
     <string name="label_database_name">データベース名</string>
-    <string name="placeholder_database_name">例: my_database.db</string>
+    <string name="placeholder_database_name">例: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">テーブル管理</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">この名前は既に存在します</string>
     <string name="msg_rename_duplicate">一括内で名前が重複しています</string>
     <string name="msg_rename_invalid_char">名前に / や \ は使用できません</string>
-    <string name="msg_rename_invalid_extension">名前は .db または .sqlite で終わる必要があります</string>
+    <string name="msg_rename_invalid_extension">名前は .sqlite で終わる必要があります</string>
     <string name="section_about">その他</string>
     <string name="section_storage">ストレージ</string>
     <string name="title_batch_delete">一括削除</string>

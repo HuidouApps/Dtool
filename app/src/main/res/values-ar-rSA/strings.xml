@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">إنشاء قاعدة بيانات</string>
     <string name="label_database_name">اسم قاعدة البيانات</string>
-    <string name="placeholder_database_name">مثال: my_database.db</string>
+    <string name="placeholder_database_name">مثال: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">إدارة الجداول</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">هذا الاسم موجود بالفعل</string>
     <string name="msg_rename_duplicate">لا يمكن تكرار الأسماء داخل الدفعة</string>
     <string name="msg_rename_invalid_char">لا يمكن أن يحتوي الاسم على / أو \</string>
-    <string name="msg_rename_invalid_extension">يجب أن ينتهي الاسم بـ .db أو .sqlite</string>
+    <string name="msg_rename_invalid_extension">يجب أن ينتهي الاسم بـ .sqlite</string>
     <string name="section_about">حول</string>
     <string name="section_storage">التخزين</string>
     <string name="title_batch_delete">حذف الدفعة</string>

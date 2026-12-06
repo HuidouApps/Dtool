@@ -122,7 +122,7 @@ fun DatabaseListScreen(
         val newNames = renameTexts.values.map { it.trim() }
         if (newNames.any { it.isBlank() }) return false
         if (newNames.any { it.contains('/') || it.contains('\\') }) return false
-        if (newNames.any { !it.endsWith(".db") && !it.endsWith(".sqlite") }) return false
+        if (newNames.any { !it.endsWith(".sqlite") }) return false
         if (newNames.toSet().size != newNames.size) return false
         renameTexts.forEach { (old, new) ->
             val t = new.trim()

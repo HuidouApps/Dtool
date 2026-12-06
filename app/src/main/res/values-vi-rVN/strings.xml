@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Tạo cơ sở dữ liệu</string>
     <string name="label_database_name">Tên cơ sở dữ liệu</string>
-    <string name="placeholder_database_name">ví dụ: co_so_du_lieu.db</string>
+    <string name="placeholder_database_name">ví dụ: co_so_du_lieu.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Quản lý bảng</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Tên này đã tồn tại</string>
     <string name="msg_rename_duplicate">Tên trong lô không được trùng nhau</string>
     <string name="msg_rename_invalid_char">Tên không được chứa / hoặc \</string>
-    <string name="msg_rename_invalid_extension">Tên phải kết thúc bằng .db hoặc .sqlite</string>
+    <string name="msg_rename_invalid_extension">Tên phải kết thúc bằng .sqlite</string>
     <string name="section_about">Giới thiệu</string>
     <string name="section_storage">Bộ nhớ</string>
     <string name="title_batch_delete">Xóa hàng loạt</string>

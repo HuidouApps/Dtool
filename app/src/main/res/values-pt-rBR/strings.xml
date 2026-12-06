@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Criar banco de dados</string>
     <string name="label_database_name">Nome do banco de dados</string>
-    <string name="placeholder_database_name">ex: meu_banco.db</string>
+    <string name="placeholder_database_name">ex: meu_banco.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Gerenciamento de tabelas</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Esse nome já existe</string>
     <string name="msg_rename_duplicate">Os nomes do lote não podem ser duplicados</string>
     <string name="msg_rename_invalid_char">O nome não pode conter / ou \</string>
-    <string name="msg_rename_invalid_extension">O nome deve terminar com .db ou .sqlite</string>
+    <string name="msg_rename_invalid_extension">O nome deve terminar com .sqlite</string>
     <string name="section_about">Sobre</string>
     <string name="section_storage">Armazenamento</string>
     <string name="title_batch_delete">Exclusão em lote</string>

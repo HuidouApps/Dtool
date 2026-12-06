@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">สร้างฐานข้อมูล</string>
     <string name="label_database_name">ชื่อฐานข้อมูล</string>
-    <string name="placeholder_database_name">ตัวอย่าง: my_database.db</string>
+    <string name="placeholder_database_name">ตัวอย่าง: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">จัดการตาราง</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">ชื่อนี้มีอยู่แล้ว</string>
     <string name="msg_rename_duplicate">ชื่อในชุดต้องไม่ซ้ำกัน</string>
     <string name="msg_rename_invalid_char">ชื่อต้องไม่มี / หรือ \</string>
-    <string name="msg_rename_invalid_extension">ชื่อต้องลงท้ายด้วย .db หรือ .sqlite</string>
+    <string name="msg_rename_invalid_extension">ชื่อต้องลงท้ายด้วย .sqlite</string>
     <string name="section_about">เกี่ยวกับ</string>
     <string name="section_storage">พื้นที่จัดเก็บ</string>
     <string name="title_batch_delete">ลบแบบกลุ่ม</string>

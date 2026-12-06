@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">Veritabanı Oluştur</string>
     <string name="label_database_name">Veritabanı Adı</string>
-    <string name="placeholder_database_name">örnek: veritabanim.db</string>
+    <string name="placeholder_database_name">örnek: veritabanim.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">Tablo Yönetimi</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">Bu ad zaten mevcut</string>
     <string name="msg_rename_duplicate">Toplu işlemdeki adlar tekrarlanamaz</string>
     <string name="msg_rename_invalid_char">Ad / veya \ içeremez</string>
-    <string name="msg_rename_invalid_extension">Ad .db veya .sqlite ile bitmelidir</string>
+    <string name="msg_rename_invalid_extension">Ad .sqlite ile bitmelidir</string>
     <string name="section_about">Hakkında</string>
     <string name="section_storage">Depolama</string>
     <string name="title_batch_delete">Toplu silme</string>

@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">建立資料庫</string>
     <string name="label_database_name">資料庫名稱</string>
-    <string name="placeholder_database_name">例如: my_database.db</string>
+    <string name="placeholder_database_name">例如: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">資料表管理</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">此名稱已存在</string>
     <string name="msg_rename_duplicate">批次內名稱不能重複</string>
     <string name="msg_rename_invalid_char">名稱不能包含 / 或 \</string>
-    <string name="msg_rename_invalid_extension">名稱必須以 .db 或 .sqlite 結尾</string>
+    <string name="msg_rename_invalid_extension">名稱必須以 .sqlite 結尾</string>
     <string name="section_about">關於</string>
     <string name="section_storage">儲存</string>
     <string name="title_batch_delete">批次刪除</string>

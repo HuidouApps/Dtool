@@ -40,7 +40,7 @@
     <!-- CreateDatabaseDialog -->
     <string name="title_create_database">डेटाबेस बनाएं</string>
     <string name="label_database_name">डेटाबेस का नाम</string>
-    <string name="placeholder_database_name">उदाहरण: my_database.db</string>
+    <string name="placeholder_database_name">उदाहरण: my_database.sqlite</string>
 
     <!-- TableListScreen -->
     <string name="title_table_management">तालिका प्रबंधन</string>
@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">यह नाम पहले से मौजूद है</string>
     <string name="msg_rename_duplicate">बैच में नाम दोहराए नहीं जा सकते</string>
     <string name="msg_rename_invalid_char">नाम में / या \ नहीं हो सकता</string>
-    <string name="msg_rename_invalid_extension">नाम .db या .sqlite के साथ समाप्त होना चाहिए</string>
+    <string name="msg_rename_invalid_extension">नाम .sqlite के साथ समाप्त होना चाहिए</string>
     <string name="section_about">परिचय</string>
     <string name="section_storage">संग्रहण</string>
     <string name="title_batch_delete">बैच हटाएँ</string>

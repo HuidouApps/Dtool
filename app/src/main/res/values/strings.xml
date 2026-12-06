@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">DBTool</string>
+    <string name="app_version_name" translatable="false">DT/DB</string>
+    <string name="app_merged" translatable="false">Merged</string>
 
     <!-- 全局操作 -->
     <string name="action_cancel">取消</string>
@@ -39,7 +41,7 @@
     <!-- 创建数据库对话框 -->
     <string name="title_create_database">创建数据库</string>
     <string name="label_database_name">数据库名称</string>
-    <string name="placeholder_database_name">例如: my_database.db</string>
+    <string name="placeholder_database_name">例如: my_database.sqlite</string>
 
     <!-- 数据表视图 -->
     <string name="title_table_management">数据表管理</string>
@@ -126,7 +128,7 @@
     <string name="label_new_database_name">新名称</string>
     <string name="msg_rename_blank">名称不能为空</string>
     <string name="msg_rename_invalid_char">名称不能包含 / 或 \\</string>
-    <string name="msg_rename_invalid_extension">名称必须以 .db 或 .sqlite 结尾</string>
+    <string name="msg_rename_invalid_extension">名称必须以 .sqlite 结尾</string>
     <string name="msg_rename_conflict">该名称已存在</string>
     <string name="msg_rename_duplicate">批量内名称不能重复</string>
     <string name="msg_batch_rename_result">已重命名 %1$d 个，失败 %2$d 个</string>
