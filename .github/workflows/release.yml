@@ -193,7 +193,7 @@ jobs:
         fi
     
     - name: Create Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ steps.tag_name.outputs.tag }}
         name: ${{ steps.release_title.outputs.title }}
