@@ -1,5 +1,6 @@
 package dev.huidou.dbtool.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -44,10 +45,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.huidou.db.ui.DatabaseBrowserScreen
 import dev.huidou.dbtool.R
+import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.service.DatabaseAccess
+import dev.huidou.dbtool.service.DatabaseSource
+import dev.huidou.dbtool.service.LegacyDatabaseClient
 import dev.huidou.dbtool.ui.database.DataBrowserScreen
 import dev.huidou.dbtool.ui.database.DatabaseListScreen
 import dev.huidou.dbtool.ui.database.TableListScreen
 import dev.huidou.dbtool.ui.theme.ThemeViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 sealed class DatabaseNavigation {
@@ -68,6 +74,57 @@ fun DatabaseManagementScreen(
     var navigation by remember { mutableStateOf<DatabaseNavigation>(DatabaseNavigation.DatabaseList) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    // ==================== 数据源（本应用 / 旧版应用 AIDL 直连） ====================
+    val context = LocalContext.current
+    val localClient = remember { UniversalDatabaseClient(context) }
+    val legacyClient = remember { LegacyDatabaseClient(context) }
+    val legacyInstalled = remember { LegacyDatabaseClient.isInstalled(context) }
+    var dataSource by remember { mutableStateOf(DatabaseSource.LOCAL) }
+    val activeClient: DatabaseAccess =
+        if (dataSource == DatabaseSource.LEGACY) legacyClient else localClient
+    val msgLegacySourceFailed = stringResource(R.string.msg_legacy_source_failed)
+    val msgLegacySourceSwitched = stringResource(R.string.msg_legacy_source_switched)
+
+    // 切换数据源：切到旧版时先绑定其 DatabaseService，失败则保持原数据源
+    fun switchDataSource(target: DatabaseSource) {
+        if (target == dataSource) return
+        scope.launch {
+            if (target == DatabaseSource.LEGACY) {
+                if (!legacyClient.connect()) {
+                    Toast.makeText(context, msgLegacySourceFailed, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                Toast.makeText(context, msgLegacySourceSwitched, Toast.LENGTH_SHORT).show()
+            } else {
+                legacyClient.disconnect()
+            }
+            dataSource = target
+            navigation = DatabaseNavigation.DatabaseList
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { legacyClient.disconnect() }
+    }
+
+    // 首次进入自动判定：本应用还没有任何数据库、而旧版存在数据时，
+    // 默认切到旧版数据源（避免迁包后误以为数据丢失）。
+    LaunchedEffect(Unit) {
+        if (dataSource == DatabaseSource.LEGACY) return@LaunchedEffect
+        // 等待本应用服务绑定完成，避免服务未就绪时被误判为空
+        var retries = 0
+        while (!localClient.isServiceConnected() && retries < 10) {
+            delay(300)
+            retries++
+        }
+        if (!localClient.isServiceConnected()) return@LaunchedEffect
+        if (localClient.getDatabases().isNotEmpty()) return@LaunchedEffect
+        if (!legacyInstalled || !legacyClient.connect()) return@LaunchedEffect
+        if (legacyClient.getDatabaseNames().isEmpty()) return@LaunchedEffect
+        dataSource = DatabaseSource.LEGACY
+        Toast.makeText(context, msgLegacySourceSwitched, Toast.LENGTH_SHORT).show()
+    }
 
     // 处理系统返回按钮
     when (val currentNav = navigation) {
@@ -241,6 +298,12 @@ fun DatabaseManagementScreen(
                 when (currentNav) {
                     is DatabaseNavigation.DatabaseList -> {
                         DatabaseListScreen(
+                            dbClient = activeClient,
+                            localClient = localClient,
+                            legacyClient = legacyClient,
+                            legacyInstalled = legacyInstalled,
+                            dataSource = dataSource,
+                            onDataSourceChange = { switchDataSource(it) },
                             onDatabaseSelected = { dbName ->
                                 navigation = DatabaseNavigation.TableList(dbName)
                             },
@@ -252,6 +315,7 @@ fun DatabaseManagementScreen(
                     is DatabaseNavigation.TableList -> {
                         TableListScreen(
                             dbName = currentNav.dbName,
+                            dbClient = activeClient,
                             onTableSelected = { tableName ->
                                 navigation = DatabaseNavigation.DataBrowser(currentNav.dbName, tableName)
                             },
@@ -264,6 +328,7 @@ fun DatabaseManagementScreen(
                         DataBrowserScreen(
                             dbName = currentNav.dbName,
                             tableName = currentNav.tableName,
+                            dbClient = activeClient,
                             onBack = {
                                 navigation = DatabaseNavigation.TableList(currentNav.dbName)
                             }

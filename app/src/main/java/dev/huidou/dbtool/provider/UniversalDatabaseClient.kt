@@ -2,13 +2,14 @@ package dev.huidou.dbtool.provider
 
 import android.content.Context
 import android.util.Log
+import dev.huidou.dbtool.service.DatabaseAccess
 import dev.huidou.dbtool.service.DatabaseServiceClient
 
 /**
  * 通用数据库客户端 - 通过 AIDL DatabaseService 访问 aqq 的数据库
  * 支持完整的数据库管理功能
  */
-class UniversalDatabaseClient(private val context: Context) {
+class UniversalDatabaseClient(private val context: Context) : DatabaseAccess {
     
     companion object {
         private val TAG = "UniversalDBClient"
@@ -28,7 +29,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 检查服务连接状态
      */
-    fun isServiceConnected(): Boolean {
+    override fun isServiceConnected(): Boolean {
         return serviceClient.isConnected()
     }
     
@@ -44,7 +45,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 获取所有数据库列表
      */
-    fun getDatabases(): List<Map<String, Any?>> {
+    override fun getDatabases(): List<Map<String, Any?>> {
         return try {
             val dbNames = serviceClient.getDatabases()
             dbNames.map { dbName ->
@@ -63,7 +64,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 创建数据库
      */
-    fun createDatabase(dbName: String): Boolean {
+    override fun createDatabase(dbName: String): Boolean {
         return try {
             serviceClient.createDatabase(dbName)
         } catch (e: Exception) {
@@ -75,7 +76,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 删除数据库
      */
-    fun deleteDatabase(dbName: String): Boolean {
+    override fun deleteDatabase(dbName: String): Boolean {
         return try {
             serviceClient.deleteDatabase(dbName)
         } catch (e: Exception) {
@@ -87,7 +88,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 重命名数据库
      */
-    fun renameDatabase(oldName: String, newName: String): Boolean {
+    override fun renameDatabase(oldName: String, newName: String): Boolean {
         return try {
             serviceClient.renameDatabase(oldName, newName)
         } catch (e: Exception) {
@@ -99,7 +100,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 获取所有数据库文件的总大小
      */
-    fun getDatabasesTotalSize(): Long {
+    override fun getDatabasesTotalSize(): Long {
         return try {
             serviceClient.getDatabasesTotalSize()
         } catch (e: Exception) {
@@ -113,7 +114,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 获取指定数据库的所有表
      */
-    fun getTables(dbName: String): List<String> {
+    override fun getTables(dbName: String): List<String> {
         return try {
             serviceClient.getTables(dbName)
         } catch (e: Exception) {
@@ -128,7 +129,7 @@ class UniversalDatabaseClient(private val context: Context) {
      * @param tableName 表名
      * @param columns 列定义,格式:"id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, age INTEGER"
      */
-    fun createTable(dbName: String, tableName: String, columns: String): Boolean {
+    override fun createTable(dbName: String, tableName: String, columns: String): Boolean {
         return try {
             serviceClient.createTable(dbName, tableName, columns)
         } catch (e: Exception) {
@@ -140,7 +141,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 删除表
      */
-    fun dropTable(dbName: String, tableName: String): Boolean {
+    override fun dropTable(dbName: String, tableName: String): Boolean {
         return try {
             serviceClient.dropTable(dbName, tableName)
         } catch (e: Exception) {
@@ -154,7 +155,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 获取表结构
      */
-    fun getTableStructure(dbName: String, tableName: String): List<Map<String, Any?>> {
+    override fun getTableStructure(dbName: String, tableName: String): List<Map<String, Any?>> {
         return try {
             serviceClient.getTableStructure(dbName, tableName)
         } catch (e: Exception) {
@@ -168,13 +169,13 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 查询数据
      */
-    fun queryData(
+    override fun queryData(
         dbName: String,
         tableName: String,
-        columns: Array<String>? = null,
-        selection: String? = null,
-        selectionArgs: Array<String>? = null,
-        orderBy: String? = null
+        columns: Array<String>?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+        orderBy: String?
     ): List<Map<String, Any?>> {
         return try {
             serviceClient.queryData(dbName, tableName, columns, selection, selectionArgs, orderBy)
@@ -187,7 +188,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 插入数据
      */
-    fun insertData(dbName: String, tableName: String, values: Map<String, Any?>): Boolean {
+    override fun insertData(dbName: String, tableName: String, values: Map<String, Any?>): Boolean {
         return try {
             serviceClient.insertData(dbName, tableName, values)
         } catch (e: Exception) {
@@ -199,7 +200,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 更新数据
      */
-    fun updateData(
+    override fun updateData(
         dbName: String,
         tableName: String,
         values: Map<String, Any?>,
@@ -217,7 +218,7 @@ class UniversalDatabaseClient(private val context: Context) {
     /**
      * 删除数据
      */
-    fun deleteData(
+    override fun deleteData(
         dbName: String,
         tableName: String,
         whereClause: String,

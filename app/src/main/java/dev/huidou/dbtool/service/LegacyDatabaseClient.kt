@@ -17,10 +17,12 @@ import org.json.JSONObject
  * 旧包名（dev.huidou.util）的数据库服务客户端。
  *
  * 包名迁移只改了 applicationId / namespace，AIDL 描述符 `dev.huidou.db.aidl.IDatabaseService`
- * 未变，所以新包可以直接绑定旧包导出的 DatabaseService，读取旧应用沙箱里的数据库。
- * 只暴露迁移所需的只读能力，写操作一律走本应用的服务，避免误改旧应用数据。
+ * 未变，所以新包可以直接绑定旧包导出的 DatabaseService，读取甚至直接读写旧应用沙箱里的数据库。
+ *
+ * 实现 [DatabaseAccess] 后与 [dev.huidou.dbtool.provider.UniversalDatabaseClient] 可互换：
+ * 既用于一次性导入迁移，也用于「直接管理旧版数据源」。
  */
-class LegacyDatabaseClient(private val context: Context) {
+class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
 
     companion object {
         private const val TAG = "LegacyDatabaseClient"
@@ -46,7 +48,7 @@ class LegacyDatabaseClient(private val context: Context) {
     private var connection: ServiceConnection? = null
     private var bound = false
 
-    fun isConnected(): Boolean = service != null
+    override fun isServiceConnected(): Boolean = service != null
 
     /**
      * 绑定旧版 DatabaseService，在 [timeoutMs] 内建立连接。
@@ -115,10 +117,10 @@ class LegacyDatabaseClient(private val context: Context) {
         connection = null
     }
 
-    // ==================== 只读查询 ====================
+    // ==================== 数据库级操作 ====================
 
-    /** 旧应用沙箱内所有 .sqlite 数据库（含后缀） */
-    fun getDatabases(): List<String> {
+    /** 旧应用沙箱内所有 .sqlite 数据库（含后缀），供导入选择使用 */
+    fun getDatabaseNames(): List<String> {
         return try {
             service?.getDatabases() ?: emptyList()
         } catch (e: Exception) {
@@ -127,8 +129,59 @@ class LegacyDatabaseClient(private val context: Context) {
         }
     }
 
-    /** 指定数据库中的所有表 */
-    fun getTables(dbName: String): List<String> {
+    /**
+     * AIDL 只返回库名，没有单库大小与修改时间，这里补齐为统一的列表结构，
+     * size / last_modified 固定为 0，由 UI 按数据源降级展示。
+     */
+    override fun getDatabases(): List<Map<String, Any?>> {
+        return getDatabaseNames().map { name ->
+            mapOf<String, Any?>(
+                "name" to name,
+                "size" to 0L,
+                "last_modified" to 0L
+            )
+        }
+    }
+
+    override fun createDatabase(dbName: String): Boolean {
+        return try {
+            service?.createDatabase(dbName) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating database: $dbName", e)
+            false
+        }
+    }
+
+    override fun deleteDatabase(dbName: String): Boolean {
+        return try {
+            service?.deleteDatabase(dbName) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting database: $dbName", e)
+            false
+        }
+    }
+
+    override fun renameDatabase(oldName: String, newName: String): Boolean {
+        return try {
+            service?.renameDatabase(oldName, newName) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error renaming database: $oldName -> $newName", e)
+            false
+        }
+    }
+
+    override fun getDatabasesTotalSize(): Long {
+        return try {
+            service?.getDatabasesTotalSize() ?: 0L
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting total size", e)
+            0L
+        }
+    }
+
+    // ==================== 表级操作 ====================
+
+    override fun getTables(dbName: String): List<String> {
         return try {
             service?.getTables(dbName) ?: emptyList()
         } catch (e: Exception) {
@@ -137,8 +190,26 @@ class LegacyDatabaseClient(private val context: Context) {
         }
     }
 
+    override fun createTable(dbName: String, tableName: String, columns: String): Boolean {
+        return try {
+            service?.createTable(dbName, tableName, columns) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating table: $tableName", e)
+            false
+        }
+    }
+
+    override fun dropTable(dbName: String, tableName: String): Boolean {
+        return try {
+            service?.dropTable(dbName, tableName) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error dropping table: $tableName", e)
+            false
+        }
+    }
+
     /** 表结构：cid / name / type / notnull / dflt_value / pk / autoincrement */
-    fun getTableStructure(dbName: String, tableName: String): List<Map<String, Any?>> {
+    override fun getTableStructure(dbName: String, tableName: String): List<Map<String, Any?>> {
         return try {
             val jsonStr = service?.getTableStructure(dbName, tableName) ?: "[]"
             val jsonArray = JSONArray(jsonStr)
@@ -164,25 +235,90 @@ class LegacyDatabaseClient(private val context: Context) {
         }
     }
 
-    /** 全量读取表数据（值为 Long / Double / String / null，BLOB 会被序列化为字符串） */
-    fun queryAll(dbName: String, tableName: String): List<Map<String, Any?>> {
+    // ==================== 数据级操作 ====================
+
+    override fun queryData(
+        dbName: String,
+        tableName: String,
+        columns: Array<String>?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+        orderBy: String?
+    ): List<Map<String, Any?>> {
         return try {
-            val jsonStr = service?.queryData(dbName, tableName, null, null, null, null) ?: "[]"
-            val jsonArray = JSONArray(jsonStr)
-            val rows = mutableListOf<Map<String, Any?>>()
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                val row = mutableMapOf<String, Any?>()
-                obj.keys().forEach { key ->
-                    val value = obj.get(key)
-                    row[key] = if (value == JSONObject.NULL) null else value
-                }
-                rows.add(row)
-            }
-            rows
+            val columnsStr = columns?.joinToString(",")
+            val argsStr = selectionArgs?.joinToString(",")
+            val jsonStr = service?.queryData(
+                dbName, tableName, columnsStr, selection, argsStr, orderBy
+            ) ?: "[]"
+            parseRows(jsonStr)
         } catch (e: Exception) {
             Log.e(TAG, "Error querying $tableName", e)
             emptyList()
         }
+    }
+
+    /** 全量读取表数据（值为 Long / Double / String / null，BLOB 会被序列化为字符串） */
+    fun queryAll(dbName: String, tableName: String): List<Map<String, Any?>> {
+        return queryData(dbName, tableName, null, null, null, null)
+    }
+
+    override fun insertData(dbName: String, tableName: String, values: Map<String, Any?>): Boolean {
+        return try {
+            val json = JSONObject()
+            values.forEach { (key, value) -> json.put(key, value) }
+            service?.insertData(dbName, tableName, json.toString()) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error inserting data into $tableName", e)
+            false
+        }
+    }
+
+    override fun updateData(
+        dbName: String,
+        tableName: String,
+        values: Map<String, Any?>,
+        whereClause: String,
+        whereArgs: Array<String>
+    ): Boolean {
+        return try {
+            val json = JSONObject()
+            values.forEach { (key, value) -> json.put(key, value) }
+            val argsStr = whereArgs.joinToString(",")
+            service?.updateData(dbName, tableName, json.toString(), whereClause, argsStr) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error updating data in $tableName", e)
+            false
+        }
+    }
+
+    override fun deleteData(
+        dbName: String,
+        tableName: String,
+        whereClause: String,
+        whereArgs: Array<String>
+    ): Boolean {
+        return try {
+            val argsStr = whereArgs.joinToString(",")
+            service?.deleteData(dbName, tableName, whereClause, argsStr) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting data from $tableName", e)
+            false
+        }
+    }
+
+    private fun parseRows(jsonStr: String): List<Map<String, Any?>> {
+        val jsonArray = JSONArray(jsonStr)
+        val rows = mutableListOf<Map<String, Any?>>()
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            val row = mutableMapOf<String, Any?>()
+            obj.keys().forEach { key ->
+                val value = obj.get(key)
+                row[key] = if (value == JSONObject.NULL) null else value
+            }
+            rows.add(row)
+        }
+        return rows
     }
 }

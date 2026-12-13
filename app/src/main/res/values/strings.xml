@@ -146,6 +146,14 @@
     <string name="label_import_current_table">当前数据表：%s</string>
     <string name="msg_import_result">导入完成：%1$d 个数据库，%2$d 行数据（跳过 %3$d 个，失败 %4$d 个）</string>
 
+    <!-- 数据源切换 -->
+    <string name="cd_data_source">切换数据源</string>
+    <string name="data_source_local">本应用</string>
+    <string name="data_source_legacy">旧版应用</string>
+    <string name="msg_legacy_source_failed">无法连接旧版数据源</string>
+    <string name="msg_legacy_source_switched">已切换到旧版应用数据，更改会直接影响旧版应用</string>
+    <string name="label_db_size_unknown" translatable="false">—</string>
+
     <!-- 设置页 -->
     <string name="title_app_settings">应用设置</string>
     <string name="section_settings">设置</string>

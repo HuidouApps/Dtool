@@ -20,11 +20,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
-import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.service.DatabaseAccess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -32,11 +31,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun TableListScreen(
     dbName: String,
+    dbClient: DatabaseAccess,
     onTableSelected: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val dbClient = remember { UniversalDatabaseClient(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
@@ -262,7 +260,7 @@ fun TableListScreen(
 @Composable
 fun CreateTableDialog(
     dbName: String,
-    dbClient: UniversalDatabaseClient,
+    dbClient: DatabaseAccess,
     onDismiss: () -> Unit,
     onSuccess: () -> Unit
 ) {

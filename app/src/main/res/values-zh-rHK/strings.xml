@@ -209,4 +209,11 @@
     <string name="msg_import_progress">正在匯入 %1$s（%2$d/%3$d）</string>
     <string name="label_import_current_table">目前資料表：%s</string>
     <string name="msg_import_result">匯入完成：%1$d 個資料庫，%2$d 列資料（略過 %3$d 個，失敗 %4$d 個）</string>
+
+    <!-- 資料來源切換 -->
+    <string name="cd_data_source">切換資料來源</string>
+    <string name="data_source_local">本應用程式</string>
+    <string name="data_source_legacy">舊版應用程式</string>
+    <string name="msg_legacy_source_failed">無法連線舊版資料來源</string>
+    <string name="msg_legacy_source_switched">已切換到舊版應用程式資料，變更會直接影響舊版應用程式</string>
 </resources>

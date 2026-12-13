@@ -207,4 +207,11 @@
     <string name="msg_import_progress">Importing %1$s (%2$d/%3$d)</string>
     <string name="label_import_current_table">Current table: %s</string>
     <string name="msg_import_result">Import complete: %1$d databases, %2$d rows (skipped %3$d, failed %4$d)</string>
+
+    <!-- Data source -->
+    <string name="cd_data_source">Switch data source</string>
+    <string name="data_source_local">This app</string>
+    <string name="data_source_legacy">Previous version</string>
+    <string name="msg_legacy_source_failed">Cannot connect to the previous version data source</string>
+    <string name="msg_legacy_source_switched">Switched to previous version data; changes affect that app directly</string>
 </resources>

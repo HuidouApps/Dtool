@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -28,9 +30,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.service.DatabaseAccess
+import dev.huidou.dbtool.service.DatabaseSource
 import dev.huidou.dbtool.service.ImportProgress
 import dev.huidou.dbtool.service.LegacyDatabaseClient
 import dev.huidou.dbtool.service.LegacyDatabaseImporter
@@ -42,6 +47,12 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatabaseListScreen(
+    dbClient: DatabaseAccess,
+    localClient: UniversalDatabaseClient,
+    legacyClient: LegacyDatabaseClient,
+    legacyInstalled: Boolean,
+    dataSource: DatabaseSource,
+    onDataSourceChange: (DatabaseSource) -> Unit,
     onDatabaseSelected: (String) -> Unit,
     onMenuClick: () -> Unit = {}
 ) {
@@ -57,12 +68,6 @@ fun DatabaseListScreen(
     val msgLegacyNoDatabase = stringResource(R.string.msg_legacy_no_database)
     Log.d("DatabaseListScreen", "=== DatabaseListScreen Composable entered ===")
     
-    val dbClient = remember { 
-        Log.d("DatabaseListScreen", "Creating UniversalDatabaseClient...")
-        UniversalDatabaseClient(context).also {
-            Log.d("DatabaseListScreen", "UniversalDatabaseClient created")
-        }
-    }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     
@@ -74,10 +79,10 @@ fun DatabaseListScreen(
     var selectedDatabaseIndex by remember { mutableStateOf<Int?>(null) }
     var showActionDialog by remember { mutableStateOf(false) }
     var retryCount by remember { mutableStateOf(0) }
+    var sourceMenuExpanded by remember { mutableStateOf(false) }
 
     // ==================== 旧版导入状态 ====================
-    val legacyClient = remember { LegacyDatabaseClient(context) }
-    val legacyInstalled = remember { LegacyDatabaseClient.isInstalled(context) }
+    // legacyClient / legacyInstalled 由上层统一持有，这里只管理导入交互
     var showLegacyDialog by remember { mutableStateOf(false) }
     var legacyLoading by remember { mutableStateOf(false) }
     var legacyDatabases by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -143,7 +148,7 @@ fun DatabaseListScreen(
                 Toast.makeText(context, msgLegacyConnectFailed, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            legacyDatabases = legacyClient.getDatabases()
+            legacyDatabases = legacyClient.getDatabaseNames()
             legacyLoading = false
             if (legacyDatabases.isEmpty()) {
                 showLegacyDialog = false
@@ -160,7 +165,7 @@ fun DatabaseListScreen(
         importProgress = null
         scope.launch {
             val summary = try {
-                LegacyDatabaseImporter.importDatabases(legacyClient, dbClient, targets) { progress ->
+                LegacyDatabaseImporter.importDatabases(legacyClient, localClient, targets) { progress ->
                     scope.launch { importProgress = progress }
                 }
             } catch (e: Exception) {
@@ -188,9 +193,7 @@ fun DatabaseListScreen(
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose { legacyClient.disconnect() }
-    }
+    // 数据源由上层切换，旧版连接的生命周期也由上层管理，此处不再主动解绑
 
     // ==================== 批量管理模式辅助函数 ====================
 
@@ -224,7 +227,10 @@ fun DatabaseListScreen(
         return true
     }
 
-    LaunchedEffect(Unit) {
+    // 切换数据源后重新加载列表（同时退出批量模式，避免选中项跨数据源残留）
+    LaunchedEffect(dataSource) {
+        exitBatchMode()
+        retryCount = 0
         loadDatabases()
     }
 
@@ -243,7 +249,11 @@ fun DatabaseListScreen(
                         Text(stringResource(R.string.label_selected_count, selectedNames.size))
                     } else {
                         Column {
-                            Text(stringResource(R.string.title_database_management))
+                            Text(
+                                stringResource(R.string.title_database_management),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 text = if (isLoading) stringResource(R.string.label_loading) else stringResource(R.string.label_database_count, databases.size),
                                 style = MaterialTheme.typography.bodySmall
@@ -316,15 +326,51 @@ fun DatabaseListScreen(
                             }
                         }
                     } else {
-                        if (legacyInstalled) {
-                            IconButton(
-                                onClick = { openLegacyImport() },
-                                enabled = !isLoading
-                            ) {
+                        // 数据源切换：单图标菜单，不占标题宽度
+                        Box {
+                            IconButton(onClick = { sourceMenuExpanded = true }) {
                                 Icon(
                                     Icons.Default.Storage,
-                                    contentDescription = stringResource(R.string.cd_import_legacy)
+                                    contentDescription = stringResource(R.string.cd_data_source)
                                 )
+                            }
+                            DropdownMenu(
+                                expanded = sourceMenuExpanded,
+                                onDismissRequest = { sourceMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.data_source_local)) },
+                                    trailingIcon = {
+                                        if (dataSource == DatabaseSource.LOCAL) Icon(Icons.Default.Check, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        sourceMenuExpanded = false
+                                        onDataSourceChange(DatabaseSource.LOCAL)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.data_source_legacy)) },
+                                    enabled = legacyInstalled,
+                                    trailingIcon = {
+                                        if (dataSource == DatabaseSource.LEGACY) Icon(Icons.Default.Check, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        sourceMenuExpanded = false
+                                        onDataSourceChange(DatabaseSource.LEGACY)
+                                    }
+                                )
+                                // 导入为低频动作，收进数据源菜单（仅本应用源且旧版已安装时可用）
+                                if (legacyInstalled && dataSource == DatabaseSource.LOCAL) {
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.title_import_legacy)) },
+                                        leadingIcon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                                        onClick = {
+                                            sourceMenuExpanded = false
+                                            openLegacyImport()
+                                        }
+                                    )
+                                }
                             }
                         }
                         IconButton(
@@ -454,8 +500,14 @@ fun DatabaseListScreen(
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
+                                    // 旧版数据源不提供单库大小与修改时间，统一显示占位符
+                                    val legacySource = dataSource == DatabaseSource.LEGACY
                                     Text(
-                                        text = stringResource(R.string.label_db_size_and_date, formatFileSize(dbSize), formatDate(lastModified)),
+                                        text = stringResource(
+                                            R.string.label_db_size_and_date,
+                                            if (legacySource) stringResource(R.string.label_db_size_unknown) else formatFileSize(dbSize),
+                                            if (legacySource) stringResource(R.string.label_db_size_unknown) else formatDate(lastModified)
+                                        ),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }

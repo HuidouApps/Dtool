@@ -13,12 +13,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.components.DataTable
-import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.service.DatabaseAccess
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,10 +25,9 @@ import kotlinx.coroutines.launch
 fun DataBrowserScreen(
     dbName: String,
     tableName: String,
+    dbClient: DatabaseAccess,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val dbClient = remember { UniversalDatabaseClient(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     // 提前解析字符串资源，避免在协程中用 LocalContext 读取（配置变化时会失效）
@@ -274,7 +272,7 @@ fun AddEditDataDialog(
     columnTypes: Map<String, String>,  // 字段名 -> 类型
     primaryKeyColumns: Set<String>,  // 主键列集合
     autoIncrementColumns: Set<String>,  // 自增列集合
-    dbClient: UniversalDatabaseClient,
+    dbClient: DatabaseAccess,
     isEdit: Boolean,
     initialData: Map<String, Any?> = emptyMap(),
     onDismiss: () -> Unit,
