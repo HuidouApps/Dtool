@@ -1,8 +1,8 @@
-package dev.huidou.util.provider
+package dev.huidou.dbtool.provider
 
 import android.content.Context
 import android.util.Log
-import dev.huidou.util.service.DatabaseServiceClient
+import dev.huidou.dbtool.service.DatabaseServiceClient
 
 /**
  * 通用数据库客户端 - 通过 AIDL DatabaseService 访问 aqq 的数据库

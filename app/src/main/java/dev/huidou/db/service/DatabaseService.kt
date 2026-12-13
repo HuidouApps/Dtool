@@ -20,7 +20,7 @@ class DatabaseService : Service() {
 
     companion object {
         private const val TAG = "DatabaseService"
-        const val ACTION_BIND = "dev.huidou.util.action.BIND_DATABASE_SERVICE"
+        const val ACTION_BIND = "dev.huidou.dbtool.action.BIND_DATABASE_SERVICE"
 
         /**
          * 规范化数据库文件名：统一使用 .sqlite 后缀，

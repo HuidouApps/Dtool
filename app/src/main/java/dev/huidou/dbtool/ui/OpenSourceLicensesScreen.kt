@@ -1,4 +1,4 @@
-package dev.huidou.util.ui
+package dev.huidou.dbtool.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.huidou.util.R
+import dev.huidou.dbtool.R
 
 /**
  * 开源许可页面

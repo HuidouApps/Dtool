@@ -3,10 +3,10 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
 
     <permission
-        android:name="dev.huidou.util.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:name="dev.huidou.dbtool.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
     <uses-permission
-        android:name="dev.huidou.util.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:name="dev.huidou.dbtool.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
 
     <application
@@ -39,7 +39,7 @@
         <!-- ContentProvider：用户表数据访问（合并自 aqq） -->
         <provider
             android:name="dev.huidou.db.provider.DatabaseContentProvider"
-            android:authorities="dev.huidou.util.provider"
+            android:authorities="dev.huidou.dbtool.provider"
             android:enabled="true"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
@@ -47,7 +47,7 @@
         <!-- ContentProvider：通用数据库管理（合并自 aqq） -->
         <provider
             android:name="dev.huidou.db.provider.UniversalDatabaseProvider"
-            android:authorities="dev.huidou.util.universal"
+            android:authorities="dev.huidou.dbtool.universal"
             android:enabled="true"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
@@ -59,7 +59,7 @@
             android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>
-                <action android:name="dev.huidou.util.action.BIND_DATABASE_SERVICE" />
+                <action android:name="dev.huidou.dbtool.action.BIND_DATABASE_SERVICE" />
             </intent-filter>
         </service>
 

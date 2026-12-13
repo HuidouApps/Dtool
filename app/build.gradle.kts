@@ -25,7 +25,7 @@ val appVersionName = "${baseVersionName}-${gitHash()}"
 val appVersionCode = baseVersionCode+gitCommitCount
 
 android {
-    namespace = "dev.huidou.util"
+    namespace = "dev.huidou.dbtool"
     ndkVersion = "30.0.14904198"
     buildToolsVersion = "37.0.0"
     compileSdk {
@@ -35,7 +35,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.huidou.util"
+        applicationId = "dev.huidou.dbtool"
         minSdk = 29
         //noinspection OldTargetApi
         targetSdk = 36

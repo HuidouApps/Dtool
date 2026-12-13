@@ -20,15 +20,15 @@ app/
     ├── java/dev/huidou/
     │   ├── db/                                # 数据层：AIDL 服务端 + ContentProvider + bundled SQLite
     │   │   ├── provider/
-    │   │   │   ├── DatabaseContentProvider.kt # users 表的 ContentProvider（authority: dev.huidou.util.provider）
-    │   │   │   └── UniversalDatabaseProvider.kt # 通用数据库管理 ContentProvider（authority: dev.huidou.util.universal）
+    │   │   │   ├── DatabaseContentProvider.kt # users 表的 ContentProvider（authority: dev.huidou.dbtool.provider）
+    │   │   │   └── UniversalDatabaseProvider.kt # 通用数据库管理 ContentProvider（authority: dev.huidou.dbtool.universal）
     │   │   ├── service/
     │   │   │   └── DatabaseService.kt          # AIDL 服务实现，统一以 bundled SQLite 执行 SQL
     │   │   ├── ui/
     │   │   │   └── DatabaseBrowserScreen.kt    # DataBase 浏览页：左侧库列表 + 右侧表列表（只读）
     │   │   └── util/
     │   │       └── BundledSqlite.kt            # bundled SQLite 连接 / 执行 / 绑定取值辅助
-    │   └── util/                              # 表现层：Compose UI、客户端封装、主题
+    │   └── dbtool/                            # 表现层：Compose UI、客户端封装、主题
     │       ├── MainActivity.kt                # 应用唯一 Activity，装配主题并承载主界面
     │       ├── components/
     │       │   └── DataTable.kt                # 通用数据表格组件（表头 / 行 / 长按回调）
@@ -89,7 +89,7 @@ app/
 ### 运行时调用链
 
 ```text
-Compose UI（util/ui、db/ui）
+Compose UI（dbtool/ui、db/ui）
     ├─ DatabaseServiceClient ──AIDL──> DatabaseService ─┐
     ├─ UniversalDatabaseClient ────────────────┘        ├─> BundledSqlite ─> *.sqlite
     └─ DatabaseClient ──ContentResolver──> DatabaseContentProvider / UniversalDatabaseProvider

@@ -1,4 +1,4 @@
-package dev.huidou.util.ui.theme
+package dev.huidou.dbtool.ui.theme
 
 import android.os.Build
 import androidx.activity.ComponentActivity

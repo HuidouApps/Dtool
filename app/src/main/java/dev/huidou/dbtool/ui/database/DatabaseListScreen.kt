@@ -1,4 +1,4 @@
-package dev.huidou.util.ui.database
+package dev.huidou.dbtool.ui.database
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -28,8 +28,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.huidou.util.R
-import dev.huidou.util.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.R
+import dev.huidou.dbtool.provider.UniversalDatabaseClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat

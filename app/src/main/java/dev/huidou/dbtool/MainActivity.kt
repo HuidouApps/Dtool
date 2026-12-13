@@ -1,4 +1,4 @@
-package dev.huidou.util
+package dev.huidou.dbtool
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -7,11 +7,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.huidou.util.ui.DatabaseManagementScreen
-import dev.huidou.util.ui.theme.DtoolTheme
-import dev.huidou.util.ui.theme.ThemeMode
-import dev.huidou.util.ui.theme.ThemeViewModel
-import dev.huidou.util.ui.theme.isDarkTheme
+import dev.huidou.dbtool.ui.DatabaseManagementScreen
+import dev.huidou.dbtool.ui.theme.DtoolTheme
+import dev.huidou.dbtool.ui.theme.ThemeMode
+import dev.huidou.dbtool.ui.theme.ThemeViewModel
+import dev.huidou.dbtool.ui.theme.isDarkTheme
 
 /**
  * 应用入口 Activity：装配主题（跟随系统 / 浅色 / 深色 / 动态取色）并承载主界面。

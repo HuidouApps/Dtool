@@ -1,4 +1,4 @@
-package dev.huidou.util.ui
+package dev.huidou.dbtool.ui
 
 import android.content.Intent
 import android.net.Uri
@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.huidou.util.R
+import dev.huidou.dbtool.R
 
 /**
  * 关于应用页面

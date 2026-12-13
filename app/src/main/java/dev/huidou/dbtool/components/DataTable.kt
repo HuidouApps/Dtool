@@ -1,4 +1,4 @@
-package dev.huidou.util.components
+package dev.huidou.dbtool.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -1,4 +1,4 @@
-package dev.huidou.util.provider
+package dev.huidou.dbtool.provider
 
 import android.content.ContentValues
 import android.content.Context

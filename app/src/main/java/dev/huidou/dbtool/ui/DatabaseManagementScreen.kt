@@ -1,4 +1,4 @@
-package dev.huidou.util.ui
+package dev.huidou.dbtool.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -44,11 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.huidou.db.ui.DatabaseBrowserScreen
-import dev.huidou.util.R
-import dev.huidou.util.ui.database.DataBrowserScreen
-import dev.huidou.util.ui.database.DatabaseListScreen
-import dev.huidou.util.ui.database.TableListScreen
-import dev.huidou.util.ui.theme.ThemeViewModel
+import dev.huidou.dbtool.R
+import dev.huidou.dbtool.ui.database.DataBrowserScreen
+import dev.huidou.dbtool.ui.database.DatabaseListScreen
+import dev.huidou.dbtool.ui.database.TableListScreen
+import dev.huidou.dbtool.ui.theme.ThemeViewModel
 import kotlinx.coroutines.launch
 
 sealed class DatabaseNavigation {

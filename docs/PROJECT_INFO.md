@@ -2,14 +2,14 @@
 
 ## 项目概述
 
-Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose 的数据库管理工具：可浏览和管理应用目录下的 SQLite 数据库（库 / 表 / 数据增删改查），同时使用 Room 管理应用自身的用户数据。原独立应用 aqq（`dev.huidou.db`）已并入 app，其完整浏览页作为侧栏 **DataBase** 入口保留。
+Dtool（`dev.huidou.dbtool`）是一个基于 Android + Kotlin + Jetpack Compose 的数据库管理工具：可浏览和管理应用目录下的 SQLite 数据库（库 / 表 / 数据增删改查），同时使用 Room 管理应用自身的用户数据。原独立应用 aqq（`dev.huidou.db`）已并入 app，其完整浏览页作为侧栏 **DataBase** 入口保留。
 
 ## 模块结构
 
 ### 1. app 模块（主应用）
 
 - **类型**: Android Application
-- **包名**: `dev.huidou.util`
+- **包名**: `dev.huidou.dbtool`
 - **版本**: versionCode = `baseVersionCode` 260000 + git 提交数，versionName = `baseVersionName` `26.12.06` + `-<7 位 git hash>`（常量在 `app/build.gradle.kts` 顶部计算）
 - **SDK**: compileSdk 37.2 / minSdk 29 / targetSdk 36，Java 21
 - **ABI**: `arm64-v8a`、`x86_64`
@@ -50,7 +50,7 @@ Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose �
 | 层 | 技术 | 用途 |
 |---|---|---|
 | 应用自身数据 | Room 2.8.5 + KSP（framework SQLite） | `app_database` 库中的 users 表（User / UserDao / DatabaseRepository） |
-| 数据库管理工具 | bundled SQLite（`androidx.sqlite:sqlite-bundled` 2.6.2） | 固定 SQLite 引擎版本，直接操作 `/data/data/dev.huidou.util/databases/` 下的库文件 |
+| 数据库管理工具 | bundled SQLite（`androidx.sqlite:sqlite-bundled` 2.6.2） | 固定 SQLite 引擎版本，直接操作 `/data/data/dev.huidou.dbtool/databases/` 下的库文件 |
 | 跨组件通道 | AIDL + ContentProvider | UI 与数据库操作解耦 |
 | 偏好设置 | DataStore Preferences | 主题模式 / 动态取色等（非 SQLite） |
 
@@ -71,9 +71,9 @@ Dtool（`dev.huidou.util`）是一个基于 Android + Kotlin + Jetpack Compose �
 
 | 组件 | 名称 | 说明 |
 |---|---|---|
-| Service | `dev.huidou.db.service.DatabaseService` | action `dev.huidou.util.action.BIND_DATABASE_SERVICE` |
-| Provider | `dev.huidou.db.provider.DatabaseContentProvider` | authority `dev.huidou.util.provider`（users） |
-| Provider | `dev.huidou.db.provider.UniversalDatabaseProvider` | authority `dev.huidou.util.universal`（通用库 / 表 / 数据） |
+| Service | `dev.huidou.db.service.DatabaseService` | action `dev.huidou.dbtool.action.BIND_DATABASE_SERVICE` |
+| Provider | `dev.huidou.db.provider.DatabaseContentProvider` | authority `dev.huidou.dbtool.provider`（users） |
+| Provider | `dev.huidou.db.provider.UniversalDatabaseProvider` | authority `dev.huidou.dbtool.universal`（通用库 / 表 / 数据） |
 
 AIDL 接口定义：`app/src/main/aidl/dev/huidou/db/aidl/IDatabaseService.aidl`
 

@@ -1,4 +1,4 @@
-package dev.huidou.util.ui.database
+package dev.huidou.dbtool.ui.database
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,9 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.huidou.util.R
-import dev.huidou.util.components.DataTable
-import dev.huidou.util.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.R
+import dev.huidou.dbtool.components.DataTable
+import dev.huidou.dbtool.provider.UniversalDatabaseClient
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

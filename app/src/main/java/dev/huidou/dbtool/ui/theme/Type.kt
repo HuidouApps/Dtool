@@ -1,4 +1,4 @@
-package dev.huidou.util.ui.theme
+package dev.huidou.dbtool.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

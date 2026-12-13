@@ -21,7 +21,7 @@ import dev.huidou.db.util.BundledSqlite
 class UniversalDatabaseProvider : ContentProvider() {
 
     companion object {
-        const val AUTHORITY = "dev.huidou.util.universal"
+        const val AUTHORITY = "dev.huidou.dbtool.universal"
 
         // URI 路径
         const val PATH_DATABASES = "databases"

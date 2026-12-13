@@ -1,4 +1,4 @@
-package dev.huidou.util.ui
+package dev.huidou.dbtool.ui
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -25,10 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.annotation.DrawableRes
 import java.util.Locale
-import dev.huidou.util.R
-import dev.huidou.util.provider.UniversalDatabaseClient
-import dev.huidou.util.ui.theme.ThemeMode
-import dev.huidou.util.ui.theme.ThemeViewModel
+import dev.huidou.dbtool.R
+import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.ui.theme.ThemeMode
+import dev.huidou.dbtool.ui.theme.ThemeViewModel
 import kotlinx.coroutines.launch
 
 /**
