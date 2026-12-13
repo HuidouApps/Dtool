@@ -197,4 +197,16 @@
     <string name="license_name_jetpack_compose">Jetpack Compose</string>
     <string name="license_name_kotlin">Kotlin</string>
     <string name="license_name_material3">Material 3 &amp; Material Icons</string>
+    <!-- 舊版匯入 -->
+    <string name="cd_import_legacy">從舊版本匯入資料庫</string>
+    <string name="title_import_legacy">從舊版本匯入</string>
+    <string name="label_import_legacy_hint">將舊版本應用程式中的資料庫複製到目前應用程式；僅移轉資料表結構與資料，索引、觸發器不移轉。</string>
+    <string name="action_import">匯入</string>
+    <string name="msg_legacy_not_installed">未偵測到舊版本應用程式</string>
+    <string name="msg_legacy_connect_failed">無法連線舊版本的資料庫服務</string>
+    <string name="msg_legacy_no_database">舊版本中沒有可匯入的資料庫</string>
+    <string name="title_importing">正在匯入</string>
+    <string name="msg_import_progress">正在匯入 %1$s（%2$d/%3$d）</string>
+    <string name="label_import_current_table">目前資料表：%s</string>
+    <string name="msg_import_result">匯入完成：%1$d 個資料庫，%2$d 列資料（略過 %3$d 個，失敗 %4$d 個）</string>
 </resources>

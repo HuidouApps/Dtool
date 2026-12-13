@@ -2,6 +2,11 @@
 <manifest xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Android 11+ 包可见性：允许发现旧包名 dev.huidou.util，用于迁移旧版数据库 -->
+    <queries>
+        <package android:name="dev.huidou.util" />
+    </queries>
+
     <permission
         android:name="dev.huidou.dbtool.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />

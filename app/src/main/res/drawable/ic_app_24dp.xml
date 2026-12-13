@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dtool 应用图标（ic_launcher_foreground）的 24dp 菜单版本。
+  108dp 前景按 0.39 缩放并居中到 24dp 视口，去掉自适应图标的安全区留白；
+  细描边按同等比例加粗，保证在 24dp 下仍可辨认（颜色保持 app 图标原样）。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <group
+        android:scaleX="0.39"
+        android:scaleY="0.39"
+        android:translateX="-9.06"
+        android:translateY="-11.4">
+
+        <!-- 数据库圆柱体主体轮廓 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M54,32c-12,0 -22,4.5 -22,10v36c0,5.5 10,10 22,10s22,-4.5 22,-10V42C76,36.5 66,32 54,32z" />
+
+        <!-- 圆柱体顶部椭圆 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M54,32c12.15,0 22,4.48 22,10S66.15,52 54,52 32,47.52 32,42s9.85,-10 22,-10z" />
+
+        <!-- 数据行线条 1 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M38,56h32" />
+
+        <!-- 数据行线条 2 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M38,62h32" />
+
+        <!-- 数据行线条 3 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M38,68h32" />
+
+        <!-- 数据行线条 4 -->
+        <path
+            android:strokeColor="#FFB6C1"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M38,74h32" />
+
+        <!-- 铅笔笔身主体 -->
+        <path
+            android:fillColor="#FF9800"
+            android:strokeColor="#E65100"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round"
+            android:pathData="M71,61 L67,59 L63,67 L67,69 Z" />
+
+        <!-- 铅笔尖端（削尖部分） -->
+        <path
+            android:fillColor="#FFCC80"
+            android:strokeColor="#E65100"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round"
+            android:pathData="M63,67 L62,74 L67,69 Z" />
+
+        <!-- 铅笔金属箍 -->
+        <path
+            android:fillColor="#BDBDBD"
+            android:strokeColor="#757575"
+            android:strokeWidth="1.2"
+            android:strokeLineJoin="round"
+            android:pathData="M71,61 L67,59 L68,57 L72,59 Z" />
+
+        <!-- 铅笔橡皮擦 -->
+        <path
+            android:fillColor="#EF5350"
+            android:strokeColor="#C62828"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round"
+            android:pathData="M68,57 L70,53 L74,55 L72,59 Z" />
+    </group>
+</vector>

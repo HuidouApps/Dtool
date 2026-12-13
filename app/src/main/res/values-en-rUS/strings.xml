@@ -195,4 +195,16 @@
     <string name="license_name_jetpack_compose">Jetpack Compose</string>
     <string name="license_name_kotlin">Kotlin</string>
     <string name="license_name_material3">Material 3 &amp; Material Icons</string>
+    <!-- Legacy import -->
+    <string name="cd_import_legacy">Import databases from the previous version</string>
+    <string name="title_import_legacy">Import from previous version</string>
+    <string name="label_import_legacy_hint">Copies databases from the previous version into this app. Only table structure and data are migrated; indexes and triggers are not.</string>
+    <string name="action_import">Import</string>
+    <string name="msg_legacy_not_installed">Previous version is not installed</string>
+    <string name="msg_legacy_connect_failed">Cannot connect to the previous version\'s database service</string>
+    <string name="msg_legacy_no_database">No databases to import from the previous version</string>
+    <string name="title_importing">Importing</string>
+    <string name="msg_import_progress">Importing %1$s (%2$d/%3$d)</string>
+    <string name="label_import_current_table">Current table: %s</string>
+    <string name="msg_import_result">Import complete: %1$d databases, %2$d rows (skipped %3$d, failed %4$d)</string>
 </resources>

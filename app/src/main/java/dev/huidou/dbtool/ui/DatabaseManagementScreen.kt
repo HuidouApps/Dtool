@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.*
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.runtime.*
@@ -393,9 +392,10 @@ private fun DrawerContent(
             fontWeight = FontWeight.SemiBold
         )
 
-        // 数据库管理（数据库列表/表列表/数据浏览均视为选中）
+        // 数据库管理（数据库列表/表列表/数据浏览均视为选中，使用 app 图标）
         DrawerMenuItem(
-            icon = Icons.Filled.Storage,
+            icon = painterResource(R.drawable.ic_app_24dp),
+            iconTint = Color.Unspecified,
             label = stringResource(R.string.menu_database),
             selected = currentNavigation is DatabaseNavigation.DatabaseList ||
                 currentNavigation is DatabaseNavigation.TableList ||

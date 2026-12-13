@@ -1,6 +1,7 @@
 package dev.huidou.dbtool.ui.database
 
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,6 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.provider.UniversalDatabaseClient
+import dev.huidou.dbtool.service.ImportProgress
+import dev.huidou.dbtool.service.LegacyDatabaseClient
+import dev.huidou.dbtool.service.LegacyDatabaseImporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -48,6 +52,9 @@ fun DatabaseListScreen(
     val msgDatabaseCreateFailed = stringResource(R.string.msg_database_create_failed)
     val msgDatabaseDeleted = stringResource(R.string.msg_database_deleted)
     val msgDeleteFailed = stringResource(R.string.msg_delete_failed)
+    val msgLegacyNotInstalled = stringResource(R.string.msg_legacy_not_installed)
+    val msgLegacyConnectFailed = stringResource(R.string.msg_legacy_connect_failed)
+    val msgLegacyNoDatabase = stringResource(R.string.msg_legacy_no_database)
     Log.d("DatabaseListScreen", "=== DatabaseListScreen Composable entered ===")
     
     val dbClient = remember { 
@@ -67,6 +74,16 @@ fun DatabaseListScreen(
     var selectedDatabaseIndex by remember { mutableStateOf<Int?>(null) }
     var showActionDialog by remember { mutableStateOf(false) }
     var retryCount by remember { mutableStateOf(0) }
+
+    // ==================== 旧版导入状态 ====================
+    val legacyClient = remember { LegacyDatabaseClient(context) }
+    val legacyInstalled = remember { LegacyDatabaseClient.isInstalled(context) }
+    var showLegacyDialog by remember { mutableStateOf(false) }
+    var legacyLoading by remember { mutableStateOf(false) }
+    var legacyDatabases by remember { mutableStateOf<List<String>>(emptyList()) }
+    val selectedLegacyDatabases = remember { mutableStateListOf<String>() }
+    var isImporting by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
 
     // ==================== 批量管理模式状态 ====================
     var isBatchMode by remember { mutableStateOf(false) }
@@ -105,6 +122,74 @@ fun DatabaseListScreen(
                 retryCount = 0
             }
         }
+    }
+
+    // ==================== 旧版导入 ====================
+
+    fun openLegacyImport() {
+        if (!legacyInstalled) {
+            Toast.makeText(context, msgLegacyNotInstalled, Toast.LENGTH_SHORT).show()
+            return
+        }
+        selectedLegacyDatabases.clear()
+        legacyDatabases = emptyList()
+        legacyLoading = true
+        showLegacyDialog = true
+        scope.launch {
+            val connected = legacyClient.connect()
+            if (!connected) {
+                legacyLoading = false
+                showLegacyDialog = false
+                Toast.makeText(context, msgLegacyConnectFailed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            legacyDatabases = legacyClient.getDatabases()
+            legacyLoading = false
+            if (legacyDatabases.isEmpty()) {
+                showLegacyDialog = false
+                Toast.makeText(context, msgLegacyNoDatabase, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun startLegacyImport() {
+        val targets = selectedLegacyDatabases.toList()
+        if (targets.isEmpty()) return
+        showLegacyDialog = false
+        isImporting = true
+        importProgress = null
+        scope.launch {
+            val summary = try {
+                LegacyDatabaseImporter.importDatabases(legacyClient, dbClient, targets) { progress ->
+                    scope.launch { importProgress = progress }
+                }
+            } catch (e: Exception) {
+                Log.e("DatabaseListScreen", "Legacy import failed", e)
+                null
+            }
+            isImporting = false
+            importProgress = null
+            if (summary == null) {
+                Toast.makeText(context, msgLegacyConnectFailed, Toast.LENGTH_SHORT).show()
+            } else {
+                loadDatabases()
+                Toast.makeText(
+                    context,
+                    resources.getString(
+                        R.string.msg_import_result,
+                        summary.importedCount,
+                        summary.totalRows,
+                        summary.skippedCount,
+                        summary.failedCount
+                    ),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { legacyClient.disconnect() }
     }
 
     // ==================== 批量管理模式辅助函数 ====================
@@ -231,6 +316,17 @@ fun DatabaseListScreen(
                             }
                         }
                     } else {
+                        if (legacyInstalled) {
+                            IconButton(
+                                onClick = { openLegacyImport() },
+                                enabled = !isLoading
+                            ) {
+                                Icon(
+                                    Icons.Default.Storage,
+                                    contentDescription = stringResource(R.string.cd_import_legacy)
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = { enterBatchMode() },
                             enabled = databases.isNotEmpty()
@@ -536,6 +632,111 @@ fun DatabaseListScreen(
                     Text(stringResource(R.string.action_delete))
                 }
             }
+        )
+    }
+
+    // 旧版数据库选择对话框
+    if (showLegacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showLegacyDialog = false },
+            title = { Text(stringResource(R.string.title_import_legacy)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.label_import_legacy_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    if (legacyLoading) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.label_loading))
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
+                            items(legacyDatabases) { dbName ->
+                                val checked = dbName in selectedLegacyDatabases
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            if (checked) selectedLegacyDatabases.remove(dbName)
+                                            else selectedLegacyDatabases.add(dbName)
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { isChecked ->
+                                            if (isChecked) selectedLegacyDatabases.add(dbName)
+                                            else selectedLegacyDatabases.remove(dbName)
+                                        }
+                                    )
+                                    Text(dbName, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { startLegacyImport() },
+                    enabled = !legacyLoading && selectedLegacyDatabases.isNotEmpty()
+                ) {
+                    Text(stringResource(R.string.action_import))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLegacyDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // 导入进度对话框（不可取消）
+    if (isImporting) {
+        val progress = importProgress
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text(stringResource(R.string.title_importing)) },
+            text = {
+                Column {
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = { progress.databaseIndex.toFloat() / progress.databaseTotal },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.msg_import_progress,
+                                progress.databaseName,
+                                progress.databaseIndex,
+                                progress.databaseTotal
+                            ),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.label_import_current_table, progress.tableName),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(stringResource(R.string.label_loading))
+                    }
+                }
+            },
+            confirmButton = { }
         )
     }
 }
