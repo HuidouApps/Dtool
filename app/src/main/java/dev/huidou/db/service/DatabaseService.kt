@@ -6,6 +6,7 @@ import android.os.IBinder
 import android.util.Log
 import dev.huidou.db.aidl.IDatabaseService
 import dev.huidou.db.util.BundledSqlite
+import dev.huidou.db.util.DatabaseFiles
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -21,20 +22,6 @@ class DatabaseService : Service() {
     companion object {
         private const val TAG = "DatabaseService"
         const val ACTION_BIND = "dev.huidou.dbtool.action.BIND_DATABASE_SERVICE"
-
-        /**
-         * 规范化数据库文件名：统一使用 .sqlite 后缀，
-         * 未指定后缀或误用 .db 时自动转换为 .sqlite（列表只收录 .sqlite）
-         */
-        private fun normalizeDatabaseFileName(name: String): String {
-            val trimmed = name.trim()
-            val base = if (trimmed.endsWith(".db", ignoreCase = true)) {
-                trimmed.dropLast(3)
-            } else {
-                trimmed
-            }
-            return if (base.endsWith(".sqlite", ignoreCase = true)) base else "$base.sqlite"
-        }
     }
 
     private val binder = object : IDatabaseService.Stub() {
@@ -46,7 +33,7 @@ class DatabaseService : Service() {
                 // 使用 Android 标准 API 获取数据库列表
                 val context = this@DatabaseService
                 val dbList = context.databaseList()
-                    .filter { it.endsWith(".sqlite") }
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
                     .sorted()
 
                 Log.d(TAG, "Found ${dbList.size} databases: ${dbList.joinToString()}")
@@ -59,7 +46,7 @@ class DatabaseService : Service() {
 
         override fun createDatabase(dbName: String): Boolean {
             return try {
-                val fileName = normalizeDatabaseFileName(dbName)
+                val fileName = DatabaseFiles.normalizeCreatedName(dbName)
                 val dbFile = getDatabasePath(fileName)
                 dbFile.parentFile?.mkdirs()
                 // 打开即创建（bundled SQLite 不依赖 framework 的 openOrCreateDatabase）
@@ -107,7 +94,7 @@ class DatabaseService : Service() {
                 }
 
                 // 重命名主文件及 sidecar 文件 (-journal/-wal/-shm)，失败则回滚已重命名的文件
-                val suffixes = listOf("", "-journal", "-wal", "-shm")
+                val suffixes = listOf("") + DatabaseFiles.SIDECAR_SUFFIXES
                 val moved = mutableListOf<Pair<File, File>>()
                 for (suffix in suffixes) {
                     val src = File(oldFile.absolutePath + suffix)
@@ -132,7 +119,7 @@ class DatabaseService : Service() {
         override fun getDatabasesTotalSize(): Long {
             return try {
                 databaseList()
-                    .filter { it.endsWith(".sqlite") }
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
                     .sumOf { getDatabasePath(it).length() }
             } catch (e: Exception) {
                 Log.e(TAG, "Error computing databases total size", e)

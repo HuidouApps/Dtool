@@ -173,7 +173,7 @@
     <string name="msg_rename_conflict">此名稱已存在</string>
     <string name="msg_rename_duplicate">批次內名稱不能重複</string>
     <string name="msg_rename_invalid_char">名稱不能包含 / 或 \</string>
-    <string name="msg_rename_invalid_extension">名稱必須以 .sqlite 結尾</string>
+    <string name="msg_rename_invalid_extension">名稱必須以 .sqlite 或 .db 結尾</string>
     <string name="section_about">關於</string>
     <string name="section_storage">儲存</string>
     <string name="title_batch_delete">批次刪除</string>
@@ -209,6 +209,19 @@
     <string name="msg_import_progress">正在匯入 %1$s（%2$d/%3$d）</string>
     <string name="label_import_current_table">目前資料表：%s</string>
     <string name="msg_import_result">匯入完成：%1$d 個資料庫，%2$d 列資料（略過 %3$d 個，失敗 %4$d 個）</string>
+
+    <!-- 資料庫檔案匯入 -->
+    <string name="action_import_database_file">匯入資料庫檔案</string>
+    <string name="title_import_file_conflict">資料庫已存在</string>
+    <string name="msg_import_file_conflict">以下資料庫已存在，覆蓋後將取代原有檔案及附屬檔案：\n%s</string>
+    <string name="action_overwrite">覆蓋</string>
+    <string name="msg_importing_file">正在匯入 %s...</string>
+    <string name="msg_import_file_success">已匯入 %1$d 個資料庫（含 %2$d 個附屬檔案）</string>
+    <string name="msg_import_file_result">已匯入 %1$d 個資料庫（含 %2$d 個附屬檔案，失敗 %3$d 個）</string>
+    <string name="msg_import_file_invalid">不是有效的 SQLite 資料庫檔案：%s</string>
+    <string name="msg_import_file_orphan">附屬檔案缺少對應的主資料庫：%s</string>
+    <string name="msg_import_file_no_valid">沒有可匯入的 SQLite 資料庫檔案</string>
+    <string name="msg_file_picker_unavailable">找不到可用的檔案選擇器</string>
 
     <!-- 資料來源切換 -->
     <string name="cd_data_source">切換資料來源</string>

@@ -1,8 +1,11 @@
 package dev.huidou.dbtool.ui.database
 
+import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
@@ -32,15 +36,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.huidou.db.util.DatabaseFiles
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.provider.UniversalDatabaseClient
 import dev.huidou.dbtool.service.DatabaseAccess
+import dev.huidou.dbtool.service.DatabaseFileImporter
 import dev.huidou.dbtool.service.DatabaseSource
+import dev.huidou.dbtool.service.FileImportAnalysis
 import dev.huidou.dbtool.service.ImportProgress
 import dev.huidou.dbtool.service.LegacyDatabaseClient
 import dev.huidou.dbtool.service.LegacyDatabaseImporter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -66,6 +75,7 @@ fun DatabaseListScreen(
     val msgLegacyNotInstalled = stringResource(R.string.msg_legacy_not_installed)
     val msgLegacyConnectFailed = stringResource(R.string.msg_legacy_connect_failed)
     val msgLegacyNoDatabase = stringResource(R.string.msg_legacy_no_database)
+    val msgFilePickerUnavailable = stringResource(R.string.msg_file_picker_unavailable)
     Log.d("DatabaseListScreen", "=== DatabaseListScreen Composable entered ===")
     
     val scope = rememberCoroutineScope()
@@ -89,6 +99,10 @@ fun DatabaseListScreen(
     val selectedLegacyDatabases = remember { mutableStateListOf<String>() }
     var isImporting by remember { mutableStateOf(false) }
     var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
+
+    // ==================== 数据库文件导入状态 ====================
+    var fileImportingName by remember { mutableStateOf<String?>(null) }
+    var pendingFileImport by remember { mutableStateOf<FileImportAnalysis?>(null) }
 
     // ==================== 批量管理模式状态 ====================
     var isBatchMode by remember { mutableStateOf(false) }
@@ -193,6 +207,79 @@ fun DatabaseListScreen(
         }
     }
 
+    // ==================== 数据库文件导入 ====================
+
+    fun runFileImport(analysis: FileImportAnalysis, overwrite: Boolean) {
+        val firstTarget = analysis.candidates.firstOrNull()?.targetName.orEmpty()
+        fileImportingName = firstTarget
+        scope.launch {
+            val result = DatabaseFileImporter.import(context, analysis.candidates, overwrite)
+            fileImportingName = null
+            loadDatabases(showLoading = false)
+            val failed = result.failed + analysis.invalidNames.size + analysis.orphanSidecars.size
+            val message = if (failed > 0) {
+                resources.getString(
+                    R.string.msg_import_file_result,
+                    result.importedDatabases,
+                    result.importedSidecars,
+                    failed
+                )
+            } else {
+                resources.getString(
+                    R.string.msg_import_file_success,
+                    result.importedDatabases,
+                    result.importedSidecars
+                )
+            }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun handlePickedFiles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            val analysis = withContext(Dispatchers.IO) {
+                DatabaseFileImporter.analyze(
+                    context.contentResolver,
+                    uris,
+                    DatabaseFiles.databaseDirectory(context)
+                )
+            }
+            if (analysis.candidates.isEmpty()) {
+                val message = when {
+                    analysis.invalidNames.isNotEmpty() ->
+                        resources.getString(R.string.msg_import_file_invalid, analysis.invalidNames.first())
+                    analysis.orphanSidecars.isNotEmpty() ->
+                        resources.getString(R.string.msg_import_file_orphan, analysis.orphanSidecars.first())
+                    else -> resources.getString(R.string.msg_import_file_no_valid)
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (analysis.conflicts.isNotEmpty()) {
+                pendingFileImport = analysis
+            } else {
+                runFileImport(analysis, overwrite = false)
+            }
+        }
+    }
+
+    val fileImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        handlePickedFiles(uris)
+    }
+
+    fun startFileImport() {
+        if (dataSource != DatabaseSource.LOCAL) return
+        try {
+            fileImportLauncher.launch(arrayOf("*/*"))
+        } catch (e: Exception) {
+            Log.e("DatabaseListScreen", "No document picker available", e)
+            Toast.makeText(context, msgFilePickerUnavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // 数据源由上层切换，旧版连接的生命周期也由上层管理，此处不再主动解绑
 
     // ==================== 批量管理模式辅助函数 ====================
@@ -218,7 +305,7 @@ fun DatabaseListScreen(
         val newNames = renameTexts.values.map { it.trim() }
         if (newNames.any { it.isBlank() }) return false
         if (newNames.any { it.contains('/') || it.contains('\\') }) return false
-        if (newNames.any { !it.endsWith(".sqlite") }) return false
+        if (newNames.any { !DatabaseFiles.isDatabaseFileName(it) }) return false
         if (newNames.toSet().size != newNames.size) return false
         renameTexts.forEach { (old, new) ->
             val t = new.trim()
@@ -359,17 +446,27 @@ fun DatabaseListScreen(
                                         onDataSourceChange(DatabaseSource.LEGACY)
                                     }
                                 )
-                                // 导入为低频动作，收进数据源菜单（仅本应用源且旧版已安装时可用）
-                                if (legacyInstalled && dataSource == DatabaseSource.LOCAL) {
+                                // 导入为低频动作，收进数据源菜单（仅本应用数据源可用）
+                                if (dataSource == DatabaseSource.LOCAL) {
                                     HorizontalDivider()
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.title_import_legacy)) },
-                                        leadingIcon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                                        text = { Text(stringResource(R.string.action_import_database_file)) },
+                                        leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
                                         onClick = {
                                             sourceMenuExpanded = false
-                                            openLegacyImport()
+                                            startFileImport()
                                         }
                                     )
+                                    if (legacyInstalled) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.title_import_legacy)) },
+                                            leadingIcon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                                            onClick = {
+                                                sourceMenuExpanded = false
+                                                openLegacyImport()
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -443,12 +540,21 @@ fun DatabaseListScreen(
                         Text(stringResource(R.string.label_no_database))
                         Text(stringResource(R.string.hint_create_database), style = MaterialTheme.typography.bodySmall)
                         
-                        // 刷新按钮
+                        // 刷新 / 导入按钮
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { loadDatabases() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_refresh))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { loadDatabases() }) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.action_refresh))
+                            }
+                            if (dataSource == DatabaseSource.LOCAL) {
+                                OutlinedButton(onClick = { startFileImport() }) {
+                                    Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(stringResource(R.string.action_import_database_file))
+                                }
+                            }
                         }
                     }
                 }
@@ -684,6 +790,51 @@ fun DatabaseListScreen(
                     Text(stringResource(R.string.action_delete))
                 }
             }
+        )
+    }
+
+    // 数据库文件覆盖确认对话框
+    pendingFileImport?.let { analysis ->
+        AlertDialog(
+            onDismissRequest = { pendingFileImport = null },
+            title = { Text(stringResource(R.string.title_import_file_conflict)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.msg_import_file_conflict,
+                        analysis.conflicts.joinToString("\n")
+                    )
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingFileImport = null
+                    runFileImport(analysis, overwrite = true)
+                }) {
+                    Text(stringResource(R.string.action_overwrite))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFileImport = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // 数据库文件导入进度对话框（不可取消）
+    fileImportingName?.let { name ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text(stringResource(R.string.title_importing)) },
+            text = {
+                Column {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(stringResource(R.string.msg_importing_file, name))
+                }
+            },
+            confirmButton = { }
         )
     }
 

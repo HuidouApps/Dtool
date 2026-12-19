@@ -63,9 +63,10 @@ Dtool（`dev.huidou.dbtool`）是一个基于 Android + Kotlin + Jetpack Compose
 
 **数据库文件约定**
 
-- 统一使用 `.sqlite` 后缀
-- 创建时自动补全：输入 `mydb` → `mydb.sqlite`；误写 `mydb.db` → 自动纠正为 `mydb.sqlite`
-- 列表只收录 `.sqlite` 文件；批量重命名同样要求 `.sqlite` 结尾
+- 应用内创建数据库统一使用 `.sqlite` 后缀：输入 `mydb` → `mydb.sqlite`；误写 `mydb.db` → 自动纠正为 `mydb.sqlite`
+- 列表识别 `.sqlite` / `.db` / `.sqlite3` / `.db3`（由 `db/util/DatabaseFiles.kt` 统一判断），排除 `-journal` / `-wal` / `-shm` 附属文件，MT 文件提供器等外部导入的 `.db` 文件可直接显示
+- 批量重命名要求以 `.sqlite` 或 `.db` 结尾
+- 手动导入数据库文件（`dbtool/service/DatabaseFileImporter.kt`，数据库列表页菜单 / 空状态按钮）：通过系统文件选择器多选，校验 SQLite 文件头（`SQLite format 3\0`），按主库名自动归组选中的或同目录探测到的 `-journal` / `-wal` / `-shm` 附属文件；先在临时目录落盘并用 bundled SQLite 打开验证（触发热日志 / WAL 恢复）后替换目标，同名冲突需确认覆盖
 
 **组件注册**（app/AndroidManifest.xml）
 
@@ -92,7 +93,7 @@ AIDL 接口定义：`app/src/main/aidl/dev/huidou/db/aidl/IDatabaseService.aidl`
 
 ## 主要功能
 
-1. 数据库管理：创建 / 重命名 / 删除 / 批量操作 / 容量统计
+1. 数据库管理：创建 / 重命名 / 删除 / 批量操作 / 容量统计 / 手动导入 SQLite 文件（含附属文件）
 2. 表管理：创建 / 删除 / 结构查看
 3. 数据浏览与编辑：分页、插入、更新、删除
 4. DataBase 浏览页：左库右表快速浏览，侧栏按钮长按刷新
@@ -130,7 +131,7 @@ AIDL 接口定义：`app/src/main/aidl/dev/huidou/db/aidl/IDatabaseService.aidl`
 MainActivity（主题 + ThemeViewModel）
 └── DatabaseManagementScreen（侧栏 + AnimatedContent 路由 + BackHandler）
     ├── DatabaseList → TableList → DataBrowser
-    │      └── DatabaseServiceClient ──AIDL──> DatabaseService ──> bundled SQLite (.sqlite 文件)
+    │      └── DatabaseServiceClient ──AIDL──> DatabaseService ──> bundled SQLite (SQLite 数据库文件)
     ├── DataBaseBrowser（左库右表，直读 databases 目录 + AIDL）
     ├── 用户数据 ──> ContentProvider（DatabaseClient / UniversalDatabaseClient）
     │      └── DatabaseContentProvider / UniversalDatabaseProvider ──> Room（database 模块）

@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import dev.huidou.db.util.BundledSqlite
+import dev.huidou.db.util.DatabaseFiles
 
 /**
  * 通用数据库管理 ContentProvider
@@ -45,20 +46,6 @@ class UniversalDatabaseProvider : ContentProvider() {
             addURI(AUTHORITY, "$PATH_DATABASES/*/tables", TABLES_IN_DB)
             addURI(AUTHORITY, "$PATH_DATABASES/*/tables/*", TABLE_STRUCTURE)
             addURI(AUTHORITY, "$PATH_DATA/*/*", DATA_QUERY)
-        }
-
-        /**
-         * 规范化数据库文件名：统一使用 .sqlite 后缀，
-         * 未指定后缀或误用 .db 时自动转换为 .sqlite（列表只收录 .sqlite）
-         */
-        private fun normalizeDatabaseFileName(name: String): String {
-            val trimmed = name.trim()
-            val base = if (trimmed.endsWith(".db", ignoreCase = true)) {
-                trimmed.dropLast(3)
-            } else {
-                trimmed
-            }
-            return if (base.endsWith(".sqlite", ignoreCase = true)) base else "$base.sqlite"
         }
     }
 
@@ -184,9 +171,9 @@ class UniversalDatabaseProvider : ContentProvider() {
     // ==================== 数据库操作 ====================
 
     private fun queryDatabases(context: android.content.Context): Cursor {
-        val dbPath = context.getDatabasePath("dummy").parentFile
+        val dbPath = DatabaseFiles.databaseDirectory(context)
         val databases = dbPath?.listFiles { file ->
-            file.name.endsWith(".sqlite")
+            file.isFile && DatabaseFiles.isDatabaseFileName(file.name)
         }?.map { it.name }?.sorted() ?: emptyList()
 
         val cursor = MatrixCursor(arrayOf("name", "size", "last_modified"))
@@ -202,7 +189,7 @@ class UniversalDatabaseProvider : ContentProvider() {
 
     private fun createDatabase(context: android.content.Context, dbName: String): Uri? {
         return try {
-            val fileName = normalizeDatabaseFileName(dbName)
+            val fileName = DatabaseFiles.normalizeCreatedName(dbName)
             val dbFile = context.getDatabasePath(fileName)
             dbFile.parentFile?.mkdirs()
             // 打开即创建（bundled SQLite 不依赖 framework 的 openOrCreateDatabase）
