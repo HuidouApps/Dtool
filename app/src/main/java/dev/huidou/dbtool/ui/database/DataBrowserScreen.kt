@@ -3,16 +3,15 @@ package dev.huidou.dbtool.ui.database
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
@@ -20,7 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,7 +66,6 @@ fun DataBrowserScreen(
     var pageSize by remember { mutableStateOf(DEFAULT_PAGE_SIZE) }
     var isLoading by remember { mutableStateOf(true) }
     var showPagePicker by remember { mutableStateOf(false) }
-    var pageSizeMenuExpanded by remember { mutableStateOf(false) }
     
     fun loadData(page: Int = currentPage) {
         scope.launch {
@@ -147,90 +145,42 @@ fun DataBrowserScreen(
                 .padding(16.dp)
         ) {
             val totalPages = if (totalRows <= 0) 1 else ((totalRows + pageSize - 1) / pageSize).toInt()
-            // 第一行：记录总数 + 每页行数选择
+            // 分页条：共 x 条记录 + 上一页 / 第 x / y 页（点击打开页号选择）/ 下一页
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.label_record_count, totalRows),
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                Box {
-                    TextButton(
-                        onClick = { pageSizeMenuExpanded = true },
-                        enabled = !isLoading,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(stringResource(R.string.label_page_size, pageSize))
-                        Icon(
-                            Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = pageSizeMenuExpanded,
-                        onDismissRequest = { pageSizeMenuExpanded = false }
-                    ) {
-                        PAGE_SIZE_OPTIONS.forEach { size ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.label_page_size, size)) },
-                                trailingIcon = if (size == pageSize) {
-                                    {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                } else null,
-                                onClick = {
-                                    pageSizeMenuExpanded = false
-                                    if (size != pageSize) {
-                                        // 保持当前页首行位置：换算为新页大小下对应的页
-                                        val firstRow = currentPage * pageSize
-                                        pageSize = size
-                                        loadData(firstRow / size)
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-            
-            // 分页条：上一页 / 第 x / y 页（点击列出所有页号跳转）/ 下一页
-            if (totalPages > 1) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                if (totalRows > 0) {
                     TextButton(
                         onClick = { loadData(currentPage - 1) },
-                        enabled = !isLoading && currentPage > 0
+                        enabled = !isLoading && currentPage > 0,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(stringResource(R.string.action_prev_page))
                     }
                     TextButton(
                         onClick = { showPagePicker = true },
-                        enabled = !isLoading
+                        enabled = !isLoading,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(stringResource(R.string.label_page_info, currentPage + 1, totalPages))
                     }
                     TextButton(
                         onClick = { loadData(currentPage + 1) },
-                        enabled = !isLoading && currentPage < totalPages - 1
+                        enabled = !isLoading && currentPage < totalPages - 1,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(stringResource(R.string.action_next_page))
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.height(8.dp))
             }
             
             if (isLoading) {
@@ -403,55 +353,90 @@ fun DataBrowserScreen(
         )
     }
     
-    // 页号选择对话框：列出所有页号，点击精准跳转
+    // 页号选择对话框：顶部选择每页行数，下方网格列出所有页号，点击精准跳转
     if (showPagePicker) {
-        val totalPages = if (totalRows <= 0) 1 else ((totalRows + pageSize - 1) / pageSize).toInt()
-        val listState = rememberLazyListState(
-            initialFirstVisibleItemIndex = (currentPage - 2).coerceAtLeast(0)
+        // 弹窗内暂存每页行数选择，点击页号时才应用；取消则不影响当前分页
+        var pendingPageSize by remember { mutableStateOf(pageSize) }
+        val totalPages = if (totalRows <= 0) 1 else ((totalRows + pendingPageSize - 1) / pendingPageSize).toInt()
+        val highlightPage = if (pendingPageSize == pageSize) {
+            currentPage + 1
+        } else {
+            // 切换行数后，按当前页首行在新页大小下所在的页高亮
+            (currentPage * pageSize) / pendingPageSize + 1
+        }
+        val gridState = rememberLazyGridState(
+            initialFirstVisibleItemIndex = ((highlightPage - 1) / 5).coerceAtLeast(0) * 5
         )
         AlertDialog(
             onDismissRequest = { showPagePicker = false },
-            title = { Text(stringResource(R.string.title_page_picker)) },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.title_page_picker),
+                        modifier = Modifier.weight(1f)
+                    )
+                    PAGE_SIZE_OPTIONS.forEach { size ->
+                        val selected = size == pendingPageSize
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable { pendingPageSize = size }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = size.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
             text = {
-                LazyColumn(
-                    state = listState,
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(5),
+                    state = gridState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 400.dp)
+                        .heightIn(max = 360.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(totalPages) { index ->
                         val page = index + 1
-                        val selected = page == currentPage + 1
-                        Row(
+                        val selected = page == highlightPage
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showPagePicker = false
-                                    if (page - 1 != currentPage) loadData(page - 1)
-                                }
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 )
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clickable {
+                                    showPagePicker = false
+                                    pageSize = pendingPageSize
+                                    loadData(page - 1)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = stringResource(R.string.label_page_option, page),
+                                text = page.toString(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                        else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
+                                        else MaterialTheme.colorScheme.onSurface
                             )
-                            if (selected) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
                         }
                     }
                 }
