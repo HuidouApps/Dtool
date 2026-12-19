@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val baseVersionName = "26.12.06"
+val baseVersionName = "26.12.20"
 val baseVersionCode = 260000
 
 fun Project.gitHash(): String = try {
