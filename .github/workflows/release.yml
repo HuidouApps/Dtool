@@ -83,7 +83,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
-        path: build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
+        path: build/app/outputs/apk/release/
         if-no-files-found: error
         retention-days: 3
 
@@ -115,6 +115,12 @@ jobs:
       with:
         name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
         path: ./artifacts
+
+    - name: Zip release folder
+      run: |
+        # 打包整个 release 输出目录（含 baselineProfiles 等子文件夹），保持目录层级
+        cd ./artifacts
+        zip -r "../DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.zip" .
     
     - name: Determine tag name
       id: tag_name
@@ -189,6 +195,9 @@ jobs:
           if [ -f "./artifacts/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk" ]; then
             echo "- DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk" >> $GITHUB_OUTPUT
           fi
+          if [ -f "./DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.zip" ]; then
+            echo "- DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.zip（完整 release 目录）" >> $GITHUB_OUTPUT
+          fi
           echo "EOF" >> $GITHUB_OUTPUT
         fi
     
@@ -198,7 +207,9 @@ jobs:
         tag_name: ${{ steps.tag_name.outputs.tag }}
         name: ${{ steps.release_title.outputs.title }}
         body: ${{ steps.release_body.outputs.body }}
-        files: ./artifacts/*.apk
+        files: |
+          ./artifacts/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
+          ./DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.zip
         draft: false
         prerelease: false
       env:

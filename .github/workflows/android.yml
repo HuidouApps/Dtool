@@ -70,6 +70,6 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
-        path: build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
+        path: build/app/outputs/apk/release/
         if-no-files-found: error
         retention-days: 3
