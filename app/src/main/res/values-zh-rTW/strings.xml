@@ -99,6 +99,9 @@
     <string name="label_page_info">第 %1$d / %2$d 頁</string>
     <string name="action_prev_page">上一頁</string>
     <string name="action_next_page">下一頁</string>
+    <string name="label_page_size">每頁 %d 行</string>
+    <string name="title_page_picker">跳轉到頁</string>
+    <string name="label_page_option">第 %d 頁</string>
     <string name="hint_add_data">點擊右上角 + 新增資料</string>
     <string name="msg_data_add_success">資料新增成功</string>
     <string name="msg_data_update_success">資料更新成功</string>

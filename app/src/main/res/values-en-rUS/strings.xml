@@ -99,6 +99,9 @@
     <string name="label_page_info">Page %1$d / %2$d</string>
     <string name="action_prev_page">Previous</string>
     <string name="action_next_page">Next</string>
+    <string name="label_page_size">%d rows per page</string>
+    <string name="title_page_picker">Go to page</string>
+    <string name="label_page_option">Page %d</string>
     <string name="hint_add_data">Tap + to add data</string>
     <string name="msg_data_add_success">Data added successfully</string>
     <string name="msg_data_update_success">Data updated successfully</string>

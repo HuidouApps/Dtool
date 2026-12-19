@@ -31,6 +31,9 @@ fun DataTable(
     headers: List<String>,
     rows: List<List<String>>,
     modifier: Modifier = Modifier,
+    showRowNumber: Boolean = false,
+    /** 全局行号偏移：分页时传入当前页之前的总行数，使行号连续（从 1 开始） */
+    rowNumberOffset: Int = 0,
     onRowClick: ((Int) -> Unit)? = null,
     onRowLongClick: ((Int) -> Unit)? = null
 ) {
@@ -47,7 +50,16 @@ fun DataTable(
             maxOf((maxLen * 8 + 24).dp, 60.dp)
         }
     }
-    val totalWidth = columnWidths.fold(0.dp) { acc, width -> acc + width }
+    // 行号列宽：按最大行号位数估算；未开启行号时为 0
+    val rowNumberWidth = remember(showRowNumber, rowNumberOffset, rows.size) {
+        if (showRowNumber) {
+            val maxNumber = rowNumberOffset + rows.size
+            maxOf((maxNumber.toString().length * 8 + 24).dp, 48.dp)
+        } else {
+            0.dp
+        }
+    }
+    val totalWidth = columnWidths.fold(rowNumberWidth) { acc, width -> acc + width }
     
     Column(
         modifier = modifier.horizontalScroll(scrollState)
@@ -56,6 +68,21 @@ fun DataTable(
         Row(
             modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer)
         ) {
+            if (showRowNumber) {
+                Box(
+                    modifier = Modifier
+                        .width(rowNumberWidth)
+                        .border(1.dp, MaterialTheme.colorScheme.outline)
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "#",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
             headers.forEachIndexed { index, header ->
                 Box(
                     modifier = Modifier
@@ -81,21 +108,37 @@ fun DataTable(
                 .weight(1f)
         ) {
             itemsIndexed(rows) { rowIndex, row ->
+                val rowBgColor = if (rowIndex % 2 == 0) Color.Transparent
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                 Row(
                     modifier = Modifier.combinedClickable(
                         onClick = { onRowClick?.invoke(rowIndex) },
                         onLongClick = { onRowLongClick?.invoke(rowIndex) }
                     )
                 ) {
+                    if (showRowNumber) {
+                        Box(
+                            modifier = Modifier
+                                .width(rowNumberWidth)
+                                .border(1.dp, MaterialTheme.colorScheme.outline)
+                                .background(rowBgColor)
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = (rowNumberOffset + rowIndex + 1).toString(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
                     row.forEachIndexed { colIndex, cell ->
-                        val bgColor = if (rowIndex % 2 == 0) Color.Transparent
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        
                         Box(
                             modifier = Modifier
                                 .width(columnWidths[colIndex])
                                 .border(1.dp, MaterialTheme.colorScheme.outline)
-                                .background(bgColor)
+                                .background(rowBgColor)
                                 .padding(8.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {

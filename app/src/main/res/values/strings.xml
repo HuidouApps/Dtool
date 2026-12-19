@@ -100,6 +100,9 @@
     <string name="label_page_info">第 %1$d / %2$d 页</string>
     <string name="action_prev_page">上一页</string>
     <string name="action_next_page">下一页</string>
+    <string name="label_page_size">每页 %d 行</string>
+    <string name="title_page_picker">跳转到页</string>
+    <string name="label_page_option">第 %d 页</string>
     <string name="hint_add_data">点击右上角 + 添加数据</string>
     <string name="msg_data_add_success">数据添加成功</string>
     <string name="msg_data_update_success">数据更新成功</string>
