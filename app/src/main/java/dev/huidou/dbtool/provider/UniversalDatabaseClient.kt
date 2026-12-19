@@ -50,10 +50,12 @@ class UniversalDatabaseClient(private val context: Context) : DatabaseAccess {
         return try {
             val dbNames = serviceClient.getDatabases()
             dbNames.map { dbName ->
+                // AIDL 只返回库名；本应用的数据库文件在自身沙箱内，直接读取元数据
+                val dbFile = context.getDatabasePath(dbName)
                 mapOf(
                     "name" to dbName,
-                    "size" to 0L,  // AIDL 不直接提供文件大小,需要时可以扩展
-                    "last_modified" to 0L
+                    "size" to dbFile.length(),
+                    "last_modified" to dbFile.lastModified()
                 )
             }
         } catch (e: Exception) {
