@@ -55,7 +55,7 @@ jobs:
       run: chmod +x gradlew
 
     - name: Decode Keystore
-      run: echo "${{ secrets.SIGN_KEY_B64 }}" | base64 --decode > sign_key
+      run: echo "${{ secrets.SIGN_KEY_B64_SEC }}" | base64 --decode > sign_key
 
     - name: Get app version
       id: get_app_version
@@ -72,9 +72,9 @@ jobs:
       run: |
         ./gradlew :app:assembleRelease \
           -Pandroid.injected.signing.store.file=$(pwd)/sign_key \
-          -Pandroid.injected.signing.store.password=${{ secrets.SIGN_KEY_PASSWD }} \
-          -Pandroid.injected.signing.key.alias=${{ secrets.SIGN_KEY_ALIAS }} \
-          -Pandroid.injected.signing.key.password=${{ secrets.SIGN_KEY_PASSWD }}
+          -Pandroid.injected.signing.store.password=${{ secrets.SIGN_KEY_PASSWD_SEC }} \
+          -Pandroid.injected.signing.key.alias=${{ secrets.SIGN_KEY_ALIAS_SEC }} \
+          -Pandroid.injected.signing.key.password=${{ secrets.SIGN_KEY_PASSWD_SEC }}
 
     - name: Rename APK to DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
       run: mv build/app/outputs/apk/release/*.apk build/app/outputs/apk/release/DBTool-v${{ steps.get_app_version.outputs.version }}-U-R.apk
