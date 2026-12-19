@@ -6,6 +6,7 @@ import android.os.IBinder
 import android.util.Log
 import dev.huidou.db.aidl.IDatabaseService
 import dev.huidou.db.util.BundledSqlite
+import dev.huidou.db.util.DatabaseFiles
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -22,19 +23,8 @@ class DatabaseService : Service() {
         private const val TAG = "DatabaseService"
         const val ACTION_BIND = "dev.huidou.dbtool.action.BIND_DATABASE_SERVICE"
 
-        /**
-         * 规范化数据库文件名：统一使用 .sqlite 后缀，
-         * 未指定后缀或误用 .db 时自动转换为 .sqlite（列表只收录 .sqlite）
-         */
-        private fun normalizeDatabaseFileName(name: String): String {
-            val trimmed = name.trim()
-            val base = if (trimmed.endsWith(".db", ignoreCase = true)) {
-                trimmed.dropLast(3)
-            } else {
-                trimmed
-            }
-            return if (base.endsWith(".sqlite", ignoreCase = true)) base else "$base.sqlite"
-        }
+        /** 不分页的旧 queryData 接口最多返回的行数，防止大表一次性加载导致 OOM */
+        private const val MAX_UNPAGED_ROWS = 1000
     }
 
     private val binder = object : IDatabaseService.Stub() {
@@ -46,7 +36,7 @@ class DatabaseService : Service() {
                 // 使用 Android 标准 API 获取数据库列表
                 val context = this@DatabaseService
                 val dbList = context.databaseList()
-                    .filter { it.endsWith(".sqlite") }
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
                     .sorted()
 
                 Log.d(TAG, "Found ${dbList.size} databases: ${dbList.joinToString()}")
@@ -57,9 +47,35 @@ class DatabaseService : Service() {
             }
         }
 
+        /**
+         * 数据库文件元数据（name / size / last_modified）JSON 数组。
+         * 追加在 AIDL 末尾：旧版服务不支持该方法，客户端需捕获异常后降级。
+         */
+        override fun getDatabasesMetadata(): String {
+            return try {
+                val context = this@DatabaseService
+                val result = JSONArray()
+                context.databaseList()
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
+                    .sorted()
+                    .forEach { dbName ->
+                        val dbFile = context.getDatabasePath(dbName)
+                        result.put(JSONObject().apply {
+                            put("name", dbName)
+                            put("size", dbFile.length())
+                            put("last_modified", dbFile.lastModified())
+                        })
+                    }
+                result.toString()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error getting databases metadata", e)
+                "[]"
+            }
+        }
+
         override fun createDatabase(dbName: String): Boolean {
             return try {
-                val fileName = normalizeDatabaseFileName(dbName)
+                val fileName = DatabaseFiles.normalizeCreatedName(dbName)
                 val dbFile = getDatabasePath(fileName)
                 dbFile.parentFile?.mkdirs()
                 // 打开即创建（bundled SQLite 不依赖 framework 的 openOrCreateDatabase）
@@ -107,7 +123,7 @@ class DatabaseService : Service() {
                 }
 
                 // 重命名主文件及 sidecar 文件 (-journal/-wal/-shm)，失败则回滚已重命名的文件
-                val suffixes = listOf("", "-journal", "-wal", "-shm")
+                val suffixes = listOf("") + DatabaseFiles.SIDECAR_SUFFIXES
                 val moved = mutableListOf<Pair<File, File>>()
                 for (suffix in suffixes) {
                     val src = File(oldFile.absolutePath + suffix)
@@ -132,7 +148,7 @@ class DatabaseService : Service() {
         override fun getDatabasesTotalSize(): Long {
             return try {
                 databaseList()
-                    .filter { it.endsWith(".sqlite") }
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
                     .sumOf { getDatabasePath(it).length() }
             } catch (e: Exception) {
                 Log.e(TAG, "Error computing databases total size", e)
@@ -264,37 +280,66 @@ class DatabaseService : Service() {
                 if (!dbFile.exists()) {
                     return "[]"
                 }
-
-                val projection = columns?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
-                val sql = buildString {
-                    append("SELECT ")
-                    append(
-                        if (projection.isNullOrEmpty()) "*"
-                        else projection.joinToString(", ") { BundledSqlite.quote(it) }
-                    )
-                    append(" FROM ").append(BundledSqlite.quote(tableName))
-                    if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
-                    if (!orderBy.isNullOrBlank()) append(" ORDER BY ").append(orderBy)
-                }
-                val args = selectionArgs?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-
-                BundledSqlite.use(dbFile.absolutePath) { connection ->
-                    val result = JSONArray()
-                    connection.prepare(sql).use { statement ->
-                        args.forEachIndexed { index, arg -> statement.bindText(index + 1, arg) }
-                        val columnNames = statement.getColumnNames()
-                        while (statement.step()) {
-                            val row = JSONObject()
-                            columnNames.forEachIndexed { index, name ->
-                                row.put(name, BundledSqlite.readValue(statement, index) ?: JSONObject.NULL)
-                            }
-                            result.put(row)
-                        }
-                    }
-                    result.toString()
-                }
+                // 旧接口不带分页参数：限制最大返回行数，完整读取请使用 queryDataPaged
+                queryRowsJson(
+                    dbFile, tableName, columns, selection, selectionArgs, orderBy,
+                    MAX_UNPAGED_ROWS, null
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Error querying data", e)
+                "[]"
+            }
+        }
+
+        override fun countRows(
+            dbName: String,
+            tableName: String,
+            selection: String?,
+            selectionArgs: String?
+        ): Long {
+            return try {
+                val dbFile = getDatabasePath(dbName)
+                if (!dbFile.exists()) {
+                    return 0L
+                }
+                val sql = buildString {
+                    append("SELECT COUNT(*) FROM ").append(BundledSqlite.quote(tableName))
+                    if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
+                }
+                val args = parseSelectionArgs(selectionArgs)
+                BundledSqlite.use(dbFile.absolutePath) { connection ->
+                    connection.prepare(sql).use { statement ->
+                        args.forEachIndexed { index, arg -> statement.bindText(index + 1, arg) }
+                        if (statement.step()) statement.getLong(0) else 0L
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error counting rows", e)
+                0L
+            }
+        }
+
+        override fun queryDataPaged(
+            dbName: String,
+            tableName: String,
+            columns: String?,
+            selection: String?,
+            selectionArgs: String?,
+            orderBy: String?,
+            limit: Int,
+            offset: Int
+        ): String {
+            return try {
+                val dbFile = getDatabasePath(dbName)
+                if (!dbFile.exists()) {
+                    return "[]"
+                }
+                queryRowsJson(
+                    dbFile, tableName, columns, selection, selectionArgs, orderBy,
+                    limit, offset
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Error paging data", e)
                 "[]"
             }
         }
@@ -439,5 +484,58 @@ class DatabaseService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         Log.d(TAG, "DatabaseService destroyed")
+    }
+
+    private fun parseSelectionArgs(selectionArgs: String?): List<String> =
+        selectionArgs?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+    /**
+     * 查询数据并序列化为 JSON 数组。
+     * [limit] 必填（防止大表无界读取），[offset] 为空时不加 OFFSET（用于旧接口）。
+     */
+    private fun queryRowsJson(
+        dbFile: File,
+        tableName: String,
+        columns: String?,
+        selection: String?,
+        selectionArgs: String?,
+        orderBy: String?,
+        limit: Int,
+        offset: Int?
+    ): String {
+        val projection = columns?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+        val sql = buildString {
+            append("SELECT ")
+            append(
+                if (projection.isNullOrEmpty()) "*"
+                else projection.joinToString(", ") { BundledSqlite.quote(it) }
+            )
+            append(" FROM ").append(BundledSqlite.quote(tableName))
+            if (!selection.isNullOrBlank()) append(" WHERE ").append(selection)
+            if (!orderBy.isNullOrBlank()) append(" ORDER BY ").append(orderBy)
+            append(" LIMIT ").append(limit.coerceAtLeast(0))
+            if (offset != null) append(" OFFSET ").append(offset.coerceAtLeast(0))
+        }
+        val args = parseSelectionArgs(selectionArgs)
+
+        return BundledSqlite.use(dbFile.absolutePath) { connection ->
+            val result = JSONArray()
+            connection.prepare(sql).use { statement ->
+                args.forEachIndexed { index, arg -> statement.bindText(index + 1, arg) }
+                val columnNames = statement.getColumnNames()
+                while (statement.step()) {
+                    val row = JSONObject()
+                    columnNames.forEachIndexed { index, name ->
+                        row.put(
+                            name,
+                            BundledSqlite.safeCellValue(BundledSqlite.readValue(statement, index))
+                                ?: JSONObject.NULL
+                        )
+                    }
+                    result.put(row)
+                }
+            }
+            result.toString()
+        }
     }
 }

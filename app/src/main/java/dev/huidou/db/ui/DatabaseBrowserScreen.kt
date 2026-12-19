@@ -14,6 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
+import android.util.Log
+import dev.huidou.db.util.BundledSqlite
+import dev.huidou.db.util.DatabaseFiles
 import dev.huidou.dbtool.R
 import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -191,9 +194,9 @@ fun DatabaseBrowserScreen(
  * 获取所有数据库文件列表
  */
 private fun getDatabaseList(context: android.content.Context): List<String> {
-    val dbPath = context.getDatabasePath("dummy").parentFile
+    val dbPath = DatabaseFiles.databaseDirectory(context)
     return dbPath?.listFiles { file ->
-        file.name.endsWith(".sqlite")
+        file.isFile && DatabaseFiles.isDatabaseFileName(file.name)
     }?.map { it.name }?.sorted() ?: emptyList()
 }
 
@@ -206,28 +209,22 @@ private fun getTableList(context: android.content.Context, dbName: String): List
         if (!dbFile.exists()) {
             return emptyList()
         }
-        
-        val database = android.database.sqlite.SQLiteDatabase.openDatabase(
-            dbFile.absolutePath,
-            null,
-            android.database.sqlite.SQLiteDatabase.OPEN_READONLY
-        )
-        
-        val cursor = database.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'android_%' AND name NOT LIKE 'sqlite_%'",
-            null
-        )
-        
-        val tables = mutableListOf<String>()
-        while (cursor.moveToNext()) {
-            tables.add(cursor.getString(0))
+
+        // 统一走 bundled SQLite（可写连接会自动恢复热日志 / WAL），
+        // 只读打开带 -journal 的库可能失败
+        BundledSqlite.use(dbFile.absolutePath) { connection ->
+            val tables = mutableListOf<String>()
+            connection.prepare(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'android_%' AND name NOT LIKE 'sqlite_%'"
+            ).use { statement ->
+                while (statement.step()) {
+                    tables.add(statement.getText(0))
+                }
+            }
+            tables.sorted()
         }
-        cursor.close()
-        database.close()
-        
-        tables.sorted()
     } catch (e: Exception) {
-        e.printStackTrace()
+        Log.e("DatabaseBrowserScreen", "Error getting tables for $dbName", e)
         emptyList()
     }
 }

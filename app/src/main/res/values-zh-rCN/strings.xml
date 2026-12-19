@@ -95,6 +95,12 @@
     <!-- DataBrowserScreen -->
     <string name="title_data_browser">数据浏览</string>
     <string name="label_record_count">共 %d 条记录</string>
+    <string name="label_page_info">第 %1$d / %2$d 页</string>
+    <string name="action_prev_page">上一页</string>
+    <string name="action_next_page">下一页</string>
+    <string name="label_page_size">每页 %d 行</string>
+    <string name="title_page_picker">跳转到页</string>
+    <string name="label_page_option">第 %d 页</string>
     <string name="hint_add_data">点击右上角 + 添加数据</string>
     <string name="msg_data_add_success">数据添加成功</string>
     <string name="msg_data_update_success">数据更新成功</string>
@@ -172,7 +178,7 @@
     <string name="msg_rename_conflict">该名称已存在</string>
     <string name="msg_rename_duplicate">批量内名称不能重复</string>
     <string name="msg_rename_invalid_char">名称不能包含 / 或 \</string>
-    <string name="msg_rename_invalid_extension">名称必须以 .sqlite 结尾</string>
+    <string name="msg_rename_invalid_extension">名称必须以 .sqlite 或 .db 结尾</string>
     <string name="section_about">关于</string>
     <string name="section_storage">存储</string>
     <string name="title_batch_delete">批量删除</string>
@@ -208,6 +214,19 @@
     <string name="msg_import_progress">正在导入 %1$s（%2$d/%3$d）</string>
     <string name="label_import_current_table">当前数据表：%s</string>
     <string name="msg_import_result">导入完成：%1$d 个数据库，%2$d 行数据（跳过 %3$d 个，失败 %4$d 个）</string>
+
+    <!-- 数据库文件导入 -->
+    <string name="action_import_database_file">导入数据库文件</string>
+    <string name="title_import_file_conflict">数据库已存在</string>
+    <string name="msg_import_file_conflict">以下数据库已存在，覆盖后将替换原有文件及附属文件：\n%s</string>
+    <string name="action_overwrite">覆盖</string>
+    <string name="msg_importing_file">正在导入 %s...</string>
+    <string name="msg_import_file_success">已导入 %1$d 个数据库（含 %2$d 个附属文件）</string>
+    <string name="msg_import_file_result">已导入 %1$d 个数据库（含 %2$d 个附属文件，失败 %3$d 个）</string>
+    <string name="msg_import_file_invalid">不是有效的 SQLite 数据库文件：%s</string>
+    <string name="msg_import_file_orphan">附属文件缺少对应的主数据库：%s</string>
+    <string name="msg_import_file_no_valid">没有可导入的 SQLite 数据库文件</string>
+    <string name="msg_file_picker_unavailable">未找到可用的文件选择器</string>
 
     <!-- 数据源切换 -->
     <string name="cd_data_source">切换数据源</string>

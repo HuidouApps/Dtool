@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import dev.huidou.dbtool.service.DatabaseAccess
 import dev.huidou.dbtool.service.DatabaseServiceClient
+import dev.huidou.dbtool.service.PagedData
 
 /**
  * 通用数据库客户端 - 通过 AIDL DatabaseService 访问 aqq 的数据库
@@ -49,10 +50,12 @@ class UniversalDatabaseClient(private val context: Context) : DatabaseAccess {
         return try {
             val dbNames = serviceClient.getDatabases()
             dbNames.map { dbName ->
+                // AIDL 只返回库名；本应用的数据库文件在自身沙箱内，直接读取元数据
+                val dbFile = context.getDatabasePath(dbName)
                 mapOf(
                     "name" to dbName,
-                    "size" to 0L,  // AIDL 不直接提供文件大小,需要时可以扩展
-                    "last_modified" to 0L
+                    "size" to dbFile.length(),
+                    "last_modified" to dbFile.lastModified()
                 )
             }
         } catch (e: Exception) {
@@ -182,6 +185,24 @@ class UniversalDatabaseClient(private val context: Context) : DatabaseAccess {
         } catch (e: Exception) {
             Log.e(TAG, "Error querying data from $tableName", e)
             emptyList()
+        }
+    }
+
+    override fun queryDataPaged(
+        dbName: String,
+        tableName: String,
+        limit: Int,
+        offset: Int,
+        columns: Array<String>?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+        orderBy: String?
+    ): PagedData {
+        return try {
+            serviceClient.queryDataPaged(dbName, tableName, limit, offset, columns, selection, selectionArgs, orderBy)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error paging data from $tableName", e)
+            PagedData(emptyList(), 0L)
         }
     }
     

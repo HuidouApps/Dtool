@@ -1,7 +1,13 @@
 package dev.huidou.dbtool.ui.database
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,12 +19,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.components.DataTable
 import dev.huidou.dbtool.service.DatabaseAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** 数据浏览默认每页行数：大表分页读取，避免一次性加载全部数据导致 OOM */
+private const val DEFAULT_PAGE_SIZE = 100
+/** 可选的每页行数 */
+private val PAGE_SIZE_OPTIONS = listOf(50, 100, 200)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,11 +61,26 @@ fun DataBrowserScreen(
     var deletingRow by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var selectedRowIndex by remember { mutableStateOf<Int?>(null) }
     var showActionDialog by remember { mutableStateOf(false) }
+    var totalRows by remember { mutableStateOf(0L) }
+    var currentPage by remember { mutableStateOf(0) }
+    var pageSize by remember { mutableStateOf(DEFAULT_PAGE_SIZE) }
+    var isLoading by remember { mutableStateOf(true) }
+    var showPagePicker by remember { mutableStateOf(false) }
     
-    fun loadData() {
+    fun loadData(page: Int = currentPage) {
         scope.launch {
-            // 先获取表结构
-            val structure = dbClient.getTableStructure(dbName, tableName)
+            isLoading = true
+            val requestedPageSize = pageSize
+            // 数据库调用放到 IO 线程：服务为同步 AIDL 实现，避免查询大表阻塞主线程
+            val (structure, paged) = withContext(Dispatchers.IO) {
+                dbClient.getTableStructure(dbName, tableName) to
+                    dbClient.queryDataPaged(
+                        dbName = dbName,
+                        tableName = tableName,
+                        limit = requestedPageSize,
+                        offset = page.coerceAtLeast(0) * requestedPageSize
+                    )
+            }
             columns = structure.map { it["name"] as String }
             // 保存字段类型信息
             columnTypes = structure.associate { 
@@ -61,8 +91,20 @@ fun DataBrowserScreen(
             // 保存自增列信息（autoincrement == true）
             autoIncrementColumns = structure.filter { it["autoincrement"] as? Boolean == true }.map { it["name"] as String }.toSet()
             
-            // 再获取数据
-            data = dbClient.queryData(dbName, tableName)
+            totalRows = paged.total
+            val totalPages = if (totalRows <= 0) 1 else ((totalRows + requestedPageSize - 1) / requestedPageSize).toInt()
+            var targetPage = page.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+            if (paged.rows.isEmpty() && paged.total > 0L && targetPage > 0) {
+                // 当前页数据被删空（如最后一页），回退一页
+                targetPage -= 1
+            }
+            if (targetPage != page) {
+                loadData(targetPage)
+                return@launch
+            }
+            currentPage = page
+            data = paged.rows
+            isLoading = false
         }
     }
     
@@ -86,7 +128,7 @@ fun DataBrowserScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { loadData() }) {
+                    IconButton(onClick = { loadData() }, enabled = !isLoading) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_refresh))
                     }
                     IconButton(onClick = { showAddDialog = true }) {
@@ -102,13 +144,57 @@ fun DataBrowserScreen(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.label_record_count, data.size),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            val totalPages = if (totalRows <= 0) 1 else ((totalRows + pageSize - 1) / pageSize).toInt()
+            // 分页条：共 x 条记录 + 上一页 / 第 x / y 页（点击打开页号选择）/ 下一页
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.label_record_count, totalRows),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                if (totalRows > 0) {
+                    TextButton(
+                        onClick = { loadData(currentPage - 1) },
+                        enabled = !isLoading && currentPage > 0,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(stringResource(R.string.action_prev_page))
+                    }
+                    TextButton(
+                        onClick = { showPagePicker = true },
+                        enabled = !isLoading,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(stringResource(R.string.label_page_info, currentPage + 1, totalPages))
+                    }
+                    TextButton(
+                        onClick = { loadData(currentPage + 1) },
+                        enabled = !isLoading && currentPage < totalPages - 1,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(stringResource(R.string.action_next_page))
+                    }
+                }
+            }
             
-            if (data.isEmpty()) {
+            if (isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(stringResource(R.string.label_loading))
+                    }
+                }
+            } else if (data.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -126,11 +212,15 @@ fun DataBrowserScreen(
                             row[col]?.toString() ?: ""
                         }
                     },
+                    showRowNumber = true,
+                    // 跨页连续行号（从 1 开始）
+                    rowNumberOffset = currentPage * pageSize,
                     onRowLongClick = { index ->
                         selectedRowIndex = index
                         showActionDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    // 表格为懒加载列表，需要占满剩余高度才能纵向滚动
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -262,6 +352,102 @@ fun DataBrowserScreen(
             }
         )
     }
+    
+    // 页号选择对话框：顶部选择每页行数（切换后立即生效并刷新当前表），下方网格列出所有页号，点击精准跳转
+    if (showPagePicker) {
+        val totalPages = if (totalRows <= 0) 1 else ((totalRows + pageSize - 1) / pageSize).toInt()
+        val highlightPage = currentPage + 1
+        val gridState = rememberLazyGridState(
+            initialFirstVisibleItemIndex = ((highlightPage - 1) / 5).coerceAtLeast(0) * 5
+        )
+        AlertDialog(
+            onDismissRequest = { showPagePicker = false },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.title_page_picker),
+                        modifier = Modifier.weight(1f)
+                    )
+                    PAGE_SIZE_OPTIONS.forEach { size ->
+                        val selected = size == pageSize
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable {
+                                    if (size != pageSize) {
+                                        // 修改每页行数立即生效：按当前页首行定位到新页大小下的所在页并刷新
+                                        val newPage = (currentPage * pageSize) / size
+                                        showPagePicker = false
+                                        pageSize = size
+                                        loadData(newPage)
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = size.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
+            text = {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(5),
+                    state = gridState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(totalPages) { index ->
+                        val page = index + 1
+                        val selected = page == highlightPage
+                        Box(
+                            modifier = Modifier
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                )
+                                .clickable {
+                                    showPagePicker = false
+                                    loadData(page - 1)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = page.toString(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPagePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -334,6 +520,8 @@ fun AddEditDataDialog(
                         }
                     }.forEach { col ->
                         val value = columnValues[col]
+                        // 编辑模式只提交改动过的列：未改动的超长文本/BLOB 展示时已被截断，不能写回数据库
+                        if (isEdit && value == (initialData[col]?.toString() ?: "")) return@forEach
                         if (!value.isNullOrBlank()) {
                             val columnType = columnTypes[col]?.uppercase() ?: "TEXT"
                             values[col] = when {
@@ -348,7 +536,10 @@ fun AddEditDataDialog(
                         }
                     }
                     
-                    if (isEdit) {
+                    if (values.isEmpty()) {
+                        // 未做任何修改
+                        onDismiss()
+                    } else if (isEdit) {
                         val id = initialData["id"]
                         if (id != null) {
                             scope.launch {

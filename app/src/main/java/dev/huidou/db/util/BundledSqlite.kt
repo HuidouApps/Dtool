@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -17,6 +18,9 @@ import org.json.JSONObject
  * 应用自身的 Room 数据库仍使用 framework SQLite，两者互不影响。
  */
 internal object BundledSqlite {
+
+    /** 单单元格文本最大长度：超出截断，避免大字段撑爆 AIDL JSON 与 Compose 文本布局 */
+    const val MAX_CELL_TEXT_CHARS = 2048
 
     /** 全局复用的 driver，内部按需创建/复用连接 */
     private val driver = BundledSQLiteDriver()
@@ -76,5 +80,21 @@ internal object BundledSqlite {
         SQLITE_DATA_TEXT -> statement.getText(index)
         SQLITE_DATA_BLOB -> statement.getBlob(index)
         else -> null
+    }
+
+    /**
+     * 单元格值安全化，避免大表全量序列化/渲染时内存暴涨：
+     * - BLOB 转为摘要字符串（ByteArray 直接放进 JSONObject 会被展开成庞大的数字数组）
+     * - JSONArray / 超长文本截断并标注原长度
+     */
+    fun safeCellValue(value: Any?): Any? = when (value) {
+        null, JSONObject.NULL -> null
+        is ByteArray -> "<BLOB ${value.size} 字节>"
+        is JSONArray -> "<数组 ${value.length()} 项>"
+        is JSONObject -> value.toString().take(MAX_CELL_TEXT_CHARS)
+        is String -> if (value.length > MAX_CELL_TEXT_CHARS) {
+            value.take(MAX_CELL_TEXT_CHARS) + "…（共 ${value.length} 字符）"
+        } else value
+        else -> value
     }
 }

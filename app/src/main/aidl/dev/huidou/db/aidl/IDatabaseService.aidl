@@ -24,4 +24,13 @@ interface IDatabaseService {
                        String whereClause, String whereArgs);
     boolean deleteData(String dbName, String tableName, 
                        String whereClause, String whereArgs);
+
+    // 分页查询（大表安全读取，追加在末尾以兼容旧版服务）
+    long countRows(String dbName, String tableName, String selection, String selectionArgs);
+    String queryDataPaged(String dbName, String tableName, String columns,
+                          String selection, String selectionArgs, String orderBy,
+                          int limit, int offset);
+
+    // 数据库文件元数据（JSON 数组：name / size / last_modified），追加在末尾以兼容旧版服务
+    String getDatabasesMetadata();
 }
