@@ -124,14 +124,14 @@ dependencies {
     implementation(project(":database"))
     implementation(libs.androidx.room.runtime)
 
+    //noinspection UseTomlInstead
+    implementation("com.github.L-JINBIN:MTDataFilesProvider:v1.0.0")
+
     // 打包版 SQLite（固定 SQLite 引擎版本，供数据库管理工具使用；与 Room 的 framework SQLite 共存）
     implementation(libs.androidx.sqlite.bundled)
 
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-
-    //noinspection UseTomlInstead
-    debugImplementation("com.github.L-JINBIN:MTDataFilesProvider:v1.0.0")
 }
 
 tasks.configureEach {
