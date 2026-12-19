@@ -68,6 +68,12 @@ Dtool（`dev.huidou.dbtool`）是一个基于 Android + Kotlin + Jetpack Compose
 - 批量重命名要求以 `.sqlite` 或 `.db` 结尾
 - 手动导入数据库文件（`dbtool/service/DatabaseFileImporter.kt`，数据库列表页菜单 / 空状态按钮）：通过系统文件选择器多选，校验 SQLite 文件头（`SQLite format 3\0`），按主库名自动归组选中的或同目录探测到的 `-journal` / `-wal` / `-shm` 附属文件；先在临时目录落盘并用 bundled SQLite 打开验证（触发热日志 / WAL 恢复）后替换目标，同名冲突需确认覆盖
 
+**大表读取保护**
+
+- 数据浏览页按页读取（每页 100 行）：AIDL 末尾追加 `countRows` / `queryDataPaged`（保持旧方法 transaction code 兼容），`DatabaseAccess.queryDataPaged` 返回 `PagedData(rows, total)`；旧版数据源无分页接口时由客户端对全量结果切片
+- 不分页的旧 `queryData` 最多返回 1000 行；单单元格文本超过 2048 字符截断为 `…（共 N 字符）`，BLOB 显示为 `<BLOB N 字节>`（`BundledSqlite.safeCellValue`）
+- `components/DataTable.kt` 使用 `LazyColumn` 懒加载只渲染可见行，列宽估算只参考前 40 个字符；数据浏览的数据库调用在 IO 线程执行；编辑数据只提交改动过的列，避免截断值 / BLOB 摘要写回数据库
+
 **组件注册**（app/AndroidManifest.xml）
 
 | 组件 | 名称 | 说明 |

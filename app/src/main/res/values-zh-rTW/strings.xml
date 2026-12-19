@@ -96,6 +96,9 @@
     <!-- DataBrowserScreen -->
     <string name="title_data_browser">資料瀏覽</string>
     <string name="label_record_count">共 %d 筆記錄</string>
+    <string name="label_page_info">第 %1$d / %2$d 頁</string>
+    <string name="action_prev_page">上一頁</string>
+    <string name="action_next_page">下一頁</string>
     <string name="hint_add_data">點擊右上角 + 新增資料</string>
     <string name="msg_data_add_success">資料新增成功</string>
     <string name="msg_data_update_success">資料更新成功</string>

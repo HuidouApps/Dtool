@@ -18,7 +18,12 @@ import androidx.compose.ui.unit.dp
 import dev.huidou.dbtool.R
 import dev.huidou.dbtool.components.DataTable
 import dev.huidou.dbtool.service.DatabaseAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** 数据浏览每页行数：大表分页读取，避免一次性加载全部数据导致 OOM */
+private const val DATA_PAGE_SIZE = 100
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,11 +51,23 @@ fun DataBrowserScreen(
     var deletingRow by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var selectedRowIndex by remember { mutableStateOf<Int?>(null) }
     var showActionDialog by remember { mutableStateOf(false) }
+    var totalRows by remember { mutableStateOf(0L) }
+    var currentPage by remember { mutableStateOf(0) }
+    var isLoading by remember { mutableStateOf(true) }
     
-    fun loadData() {
+    fun loadData(page: Int = currentPage) {
         scope.launch {
-            // 先获取表结构
-            val structure = dbClient.getTableStructure(dbName, tableName)
+            isLoading = true
+            // 数据库调用放到 IO 线程：服务为同步 AIDL 实现，避免查询大表阻塞主线程
+            val (structure, paged) = withContext(Dispatchers.IO) {
+                dbClient.getTableStructure(dbName, tableName) to
+                    dbClient.queryDataPaged(
+                        dbName = dbName,
+                        tableName = tableName,
+                        limit = DATA_PAGE_SIZE,
+                        offset = page.coerceAtLeast(0) * DATA_PAGE_SIZE
+                    )
+            }
             columns = structure.map { it["name"] as String }
             // 保存字段类型信息
             columnTypes = structure.associate { 
@@ -61,8 +78,20 @@ fun DataBrowserScreen(
             // 保存自增列信息（autoincrement == true）
             autoIncrementColumns = structure.filter { it["autoincrement"] as? Boolean == true }.map { it["name"] as String }.toSet()
             
-            // 再获取数据
-            data = dbClient.queryData(dbName, tableName)
+            totalRows = paged.total
+            val totalPages = if (totalRows <= 0) 1 else ((totalRows + DATA_PAGE_SIZE - 1) / DATA_PAGE_SIZE).toInt()
+            var targetPage = page.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+            if (paged.rows.isEmpty() && paged.total > 0L && targetPage > 0) {
+                // 当前页数据被删空（如最后一页），回退一页
+                targetPage -= 1
+            }
+            if (targetPage != page) {
+                loadData(targetPage)
+                return@launch
+            }
+            currentPage = page
+            data = paged.rows
+            isLoading = false
         }
     }
     
@@ -86,7 +115,7 @@ fun DataBrowserScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { loadData() }) {
+                    IconButton(onClick = { loadData() }, enabled = !isLoading) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_refresh))
                     }
                     IconButton(onClick = { showAddDialog = true }) {
@@ -102,13 +131,50 @@ fun DataBrowserScreen(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.label_record_count, data.size),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            val totalPages = if (totalRows <= 0) 1 else ((totalRows + DATA_PAGE_SIZE - 1) / DATA_PAGE_SIZE).toInt()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.label_record_count, totalRows),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                if (totalPages > 1) {
+                    TextButton(
+                        onClick = { loadData(currentPage - 1) },
+                        enabled = !isLoading && currentPage > 0
+                    ) {
+                        Text(stringResource(R.string.action_prev_page))
+                    }
+                    Text(
+                        text = stringResource(R.string.label_page_info, currentPage + 1, totalPages),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { loadData(currentPage + 1) },
+                        enabled = !isLoading && currentPage < totalPages - 1
+                    ) {
+                        Text(stringResource(R.string.action_next_page))
+                    }
+                }
+            }
             
-            if (data.isEmpty()) {
+            if (isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(stringResource(R.string.label_loading))
+                    }
+                }
+            } else if (data.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -130,7 +196,8 @@ fun DataBrowserScreen(
                         selectedRowIndex = index
                         showActionDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    // 表格为懒加载列表，需要占满剩余高度才能纵向滚动
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -334,6 +401,8 @@ fun AddEditDataDialog(
                         }
                     }.forEach { col ->
                         val value = columnValues[col]
+                        // 编辑模式只提交改动过的列：未改动的超长文本/BLOB 展示时已被截断，不能写回数据库
+                        if (isEdit && value == (initialData[col]?.toString() ?: "")) return@forEach
                         if (!value.isNullOrBlank()) {
                             val columnType = columnTypes[col]?.uppercase() ?: "TEXT"
                             values[col] = when {
@@ -348,7 +417,10 @@ fun AddEditDataDialog(
                         }
                     }
                     
-                    if (isEdit) {
+                    if (values.isEmpty()) {
+                        // 未做任何修改
+                        onDismiss()
+                    } else if (isEdit) {
                         val id = initialData["id"]
                         if (id != null) {
                             scope.launch {

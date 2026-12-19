@@ -269,24 +269,55 @@ class DatabaseServiceClient(private val context: Context) {
                 dbName, tableName, columnsStr, selection, argsStr, orderBy
             ) ?: "[]"
             
-            val jsonArray = JSONArray(jsonStr)
-            val data = mutableListOf<Map<String, Any?>>()
-            
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                val row = mutableMapOf<String, Any?>()
-                
-                obj.keys().forEach { key ->
-                    val value = obj.get(key)
-                    row[key] = if (value == JSONObject.NULL) null else value
-                }
-                data.add(row)
-            }
-            data
+            parseRows(jsonStr)
         } catch (e: Exception) {
             Log.e(TAG, "Error querying data from $tableName", e)
             emptyList()
         }
+    }
+
+    /**
+     * 分页查询数据，返回当前页行与总行数。
+     * 旧版服务无分页接口时返回空数据（LegacyDatabaseClient 自行实现回退）。
+     */
+    fun queryDataPaged(
+        dbName: String,
+        tableName: String,
+        limit: Int,
+        offset: Int,
+        columns: Array<String>? = null,
+        selection: String? = null,
+        selectionArgs: Array<String>? = null,
+        orderBy: String? = null
+    ): PagedData {
+        return try {
+            val service = databaseService ?: return PagedData(emptyList(), 0L)
+            val columnsStr = columns?.joinToString(",")
+            val argsStr = selectionArgs?.joinToString(",")
+            val total = service.countRows(dbName, tableName, selection, argsStr)
+            val jsonStr = service.queryDataPaged(
+                dbName, tableName, columnsStr, selection, argsStr, orderBy, limit, offset
+            )
+            PagedData(parseRows(jsonStr), total)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error paging data from $tableName", e)
+            PagedData(emptyList(), 0L)
+        }
+    }
+
+    private fun parseRows(jsonStr: String): List<Map<String, Any?>> {
+        val jsonArray = JSONArray(jsonStr)
+        val data = mutableListOf<Map<String, Any?>>()
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            val row = mutableMapOf<String, Any?>()
+            obj.keys().forEach { key ->
+                val value = obj.get(key)
+                row[key] = if (value == JSONObject.NULL) null else value
+            }
+            data.add(row)
+        }
+        return data
     }
     
     /**

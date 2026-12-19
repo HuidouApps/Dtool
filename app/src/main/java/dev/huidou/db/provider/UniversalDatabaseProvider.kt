@@ -345,7 +345,7 @@ class UniversalDatabaseProvider : ContentProvider() {
                     while (statement.step()) {
                         val row = result.newRow()
                         columnNames.forEachIndexed { index, name ->
-                            row.add(name, BundledSqlite.readValue(statement, index))
+                            row.add(name, BundledSqlite.safeCellValue(BundledSqlite.readValue(statement, index)))
                         }
                     }
                     result

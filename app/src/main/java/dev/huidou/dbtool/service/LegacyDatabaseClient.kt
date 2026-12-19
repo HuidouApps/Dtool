@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import android.util.Log
 import dev.huidou.db.aidl.IDatabaseService
+import dev.huidou.db.util.BundledSqlite
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -263,6 +264,27 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
         return queryData(dbName, tableName, null, null, null, null)
     }
 
+    override fun queryDataPaged(
+        dbName: String,
+        tableName: String,
+        limit: Int,
+        offset: Int,
+        columns: Array<String>?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+        orderBy: String?
+    ): PagedData {
+        // 旧版服务只提供全量查询接口，客户端本地切片分页
+        val all = queryData(dbName, tableName, columns, selection, selectionArgs, orderBy)
+        val from = offset.coerceAtLeast(0)
+        val rows = if (from >= all.size) {
+            emptyList()
+        } else {
+            all.subList(from, minOf(from + limit.coerceAtLeast(0), all.size)).toList()
+        }
+        return PagedData(rows, all.size.toLong())
+    }
+
     override fun insertData(dbName: String, tableName: String, values: Map<String, Any?>): Boolean {
         return try {
             val json = JSONObject()
@@ -315,7 +337,7 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
             val row = mutableMapOf<String, Any?>()
             obj.keys().forEach { key ->
                 val value = obj.get(key)
-                row[key] = if (value == JSONObject.NULL) null else value
+                row[key] = if (value == JSONObject.NULL) null else BundledSqlite.safeCellValue(value)
             }
             rows.add(row)
         }
