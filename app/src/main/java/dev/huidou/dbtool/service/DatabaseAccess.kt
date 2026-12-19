@@ -9,7 +9,7 @@ package dev.huidou.dbtool.service
 interface DatabaseAccess {
     fun isServiceConnected(): Boolean
 
-    /** 数据库列表：name / size / last_modified（旧版数据源不提供后两者，固定为 0） */
+    /** 数据库列表：name / size / last_modified（拿不到文件元数据时后两者为 0，由 UI 展示占位符） */
     fun getDatabases(): List<Map<String, Any?>>
 
     fun createDatabase(dbName: String): Boolean

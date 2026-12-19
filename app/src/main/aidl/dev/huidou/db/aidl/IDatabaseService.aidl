@@ -30,4 +30,7 @@ interface IDatabaseService {
     String queryDataPaged(String dbName, String tableName, String columns,
                           String selection, String selectionArgs, String orderBy,
                           int limit, int offset);
+
+    // 数据库文件元数据（JSON 数组：name / size / last_modified），追加在末尾以兼容旧版服务
+    String getDatabasesMetadata();
 }

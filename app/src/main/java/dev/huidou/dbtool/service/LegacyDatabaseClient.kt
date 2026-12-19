@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.IBinder
 import android.util.Log
 import dev.huidou.db.aidl.IDatabaseService
@@ -34,6 +35,9 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
         /** 旧包中 DatabaseService 的全限定类名（沿用 aqq 时期包名） */
         private const val LEGACY_SERVICE_CLASS = "dev.huidou.db.service.DatabaseService"
 
+        /** 旧版导出的通用数据库 ContentProvider authority（旧版包名下） */
+        private const val LEGACY_PROVIDER_AUTHORITY = "dev.huidou.util.universal"
+
         /** 旧版是否仍安装（包可见性依赖 manifest 中的 <queries> 声明） */
         fun isInstalled(context: Context): Boolean {
             return try {
@@ -48,6 +52,9 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
     private var service: IDatabaseService? = null
     private var connection: ServiceConnection? = null
     private var bound = false
+
+    /** 旧版服务未实现 AIDL 元数据接口时置位，避免每次重复跨进程调用与异常日志 */
+    private var aidlMetadataUnsupported = false
 
     override fun isServiceConnected(): Boolean = service != null
 
@@ -116,6 +123,7 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
         bound = false
         service = null
         connection = null
+        aidlMetadataUnsupported = false
     }
 
     // ==================== 数据库级操作 ====================
@@ -131,16 +139,68 @@ class LegacyDatabaseClient(private val context: Context) : DatabaseAccess {
     }
 
     /**
-     * AIDL 只返回库名，没有单库大小与修改时间，这里补齐为统一的列表结构，
-     * size / last_modified 固定为 0，由 UI 按数据源降级展示。
+     * 数据库列表：name / size / last_modified。
+     * 元数据优先通过扩展 AIDL getDatabasesMetadata() 获取；旧版服务未实现该接口时
+     * 回退到旧版导出的通用 ContentProvider；仍拿不到则回退为 0，由 UI 显示占位符。
      */
     override fun getDatabases(): List<Map<String, Any?>> {
-        return getDatabaseNames().map { name ->
+        val names = getDatabaseNames()
+        if (names.isEmpty()) return emptyList()
+        val metadata = queryMetadataViaAidl() ?: queryMetadataViaProvider()
+        return names.map { name ->
+            val meta = metadata?.get(name)
             mapOf<String, Any?>(
                 "name" to name,
-                "size" to 0L,
-                "last_modified" to 0L
+                "size" to (meta?.first ?: 0L),
+                "last_modified" to (meta?.second ?: 0L)
             )
+        }
+    }
+
+    /** 扩展 AIDL getDatabasesMetadata()：旧版服务未实现时返回 null 并记住，避免重复调用 */
+    private fun queryMetadataViaAidl(): Map<String, Pair<Long, Long>>? {
+        if (aidlMetadataUnsupported) return null
+        val binder = service ?: return null
+        return try {
+            val jsonArray = JSONArray(binder.getDatabasesMetadata())
+            val result = mutableMapOf<String, Pair<Long, Long>>()
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                result[obj.getString("name")] = obj.optLong("size") to obj.optLong("last_modified")
+            }
+            result
+        } catch (e: Exception) {
+            Log.w(TAG, "getDatabasesMetadata unsupported by legacy service, fallback to provider")
+            aidlMetadataUnsupported = true
+            null
+        }
+    }
+
+    /** 旧版通用 ContentProvider：返回 name -> (size, last_modified)，不可用时返回 null */
+    private fun queryMetadataViaProvider(): Map<String, Pair<Long, Long>>? {
+        return try {
+            val uri = Uri.parse("content://$LEGACY_PROVIDER_AUTHORITY/databases")
+            context.contentResolver.query(
+                uri,
+                arrayOf("name", "size", "last_modified"),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                val sizeIndex = cursor.getColumnIndex("size")
+                val modifiedIndex = cursor.getColumnIndex("last_modified")
+                if (nameIndex < 0 || sizeIndex < 0 || modifiedIndex < 0) return null
+                val result = mutableMapOf<String, Pair<Long, Long>>()
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(nameIndex) ?: continue
+                    result[name] = cursor.getLong(sizeIndex) to cursor.getLong(modifiedIndex)
+                }
+                result
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Legacy provider metadata unavailable: ${e.message}")
+            null
         }
     }
 

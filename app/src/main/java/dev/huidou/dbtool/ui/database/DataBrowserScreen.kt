@@ -353,17 +353,10 @@ fun DataBrowserScreen(
         )
     }
     
-    // 页号选择对话框：顶部选择每页行数，下方网格列出所有页号，点击精准跳转
+    // 页号选择对话框：顶部选择每页行数（切换后立即生效并刷新当前表），下方网格列出所有页号，点击精准跳转
     if (showPagePicker) {
-        // 弹窗内暂存每页行数选择，点击页号时才应用；取消则不影响当前分页
-        var pendingPageSize by remember { mutableStateOf(pageSize) }
-        val totalPages = if (totalRows <= 0) 1 else ((totalRows + pendingPageSize - 1) / pendingPageSize).toInt()
-        val highlightPage = if (pendingPageSize == pageSize) {
-            currentPage + 1
-        } else {
-            // 切换行数后，按当前页首行在新页大小下所在的页高亮
-            (currentPage * pageSize) / pendingPageSize + 1
-        }
+        val totalPages = if (totalRows <= 0) 1 else ((totalRows + pageSize - 1) / pageSize).toInt()
+        val highlightPage = currentPage + 1
         val gridState = rememberLazyGridState(
             initialFirstVisibleItemIndex = ((highlightPage - 1) / 5).coerceAtLeast(0) * 5
         )
@@ -379,7 +372,7 @@ fun DataBrowserScreen(
                         modifier = Modifier.weight(1f)
                     )
                     PAGE_SIZE_OPTIONS.forEach { size ->
-                        val selected = size == pendingPageSize
+                        val selected = size == pageSize
                         Box(
                             modifier = Modifier
                                 .padding(start = 4.dp)
@@ -388,7 +381,15 @@ fun DataBrowserScreen(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
-                                .clickable { pendingPageSize = size }
+                                .clickable {
+                                    if (size != pageSize) {
+                                        // 修改每页行数立即生效：按当前页首行定位到新页大小下的所在页并刷新
+                                        val newPage = (currentPage * pageSize) / size
+                                        showPagePicker = false
+                                        pageSize = size
+                                        loadData(newPage)
+                                    }
+                                }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
@@ -425,7 +426,6 @@ fun DataBrowserScreen(
                                 )
                                 .clickable {
                                     showPagePicker = false
-                                    pageSize = pendingPageSize
                                     loadData(page - 1)
                                 },
                             contentAlignment = Alignment.Center

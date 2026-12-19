@@ -606,13 +606,13 @@ fun DatabaseListScreen(
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    // 旧版数据源不提供单库大小与修改时间，统一显示占位符
-                                    val legacySource = dataSource == DatabaseSource.LEGACY
+                                    // 拿不到文件元数据（last_modified 为 0）时统一显示占位符
+                                    val hasMetadata = lastModified > 0L
                                     Text(
                                         text = stringResource(
                                             R.string.label_db_size_and_date,
-                                            if (legacySource) stringResource(R.string.label_db_size_unknown) else formatFileSize(dbSize),
-                                            if (legacySource) stringResource(R.string.label_db_size_unknown) else formatDate(lastModified)
+                                            if (hasMetadata) formatFileSize(dbSize) else stringResource(R.string.label_db_size_unknown),
+                                            if (hasMetadata) formatDate(lastModified) else stringResource(R.string.label_db_size_unknown)
                                         ),
                                         style = MaterialTheme.typography.bodySmall
                                     )

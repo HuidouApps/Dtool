@@ -47,6 +47,32 @@ class DatabaseService : Service() {
             }
         }
 
+        /**
+         * 数据库文件元数据（name / size / last_modified）JSON 数组。
+         * 追加在 AIDL 末尾：旧版服务不支持该方法，客户端需捕获异常后降级。
+         */
+        override fun getDatabasesMetadata(): String {
+            return try {
+                val context = this@DatabaseService
+                val result = JSONArray()
+                context.databaseList()
+                    .filter { DatabaseFiles.isDatabaseFileName(it) }
+                    .sorted()
+                    .forEach { dbName ->
+                        val dbFile = context.getDatabasePath(dbName)
+                        result.put(JSONObject().apply {
+                            put("name", dbName)
+                            put("size", dbFile.length())
+                            put("last_modified", dbFile.lastModified())
+                        })
+                    }
+                result.toString()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error getting databases metadata", e)
+                "[]"
+            }
+        }
+
         override fun createDatabase(dbName: String): Boolean {
             return try {
                 val fileName = DatabaseFiles.normalizeCreatedName(dbName)
