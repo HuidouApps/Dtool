@@ -7,20 +7,30 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +38,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.huidou.dbtool.R
 
 /** 列宽测量时只参考前 N 个字符，避免超长文本把列撑得过宽 */
 private const val MAX_COLUMN_REF_CHARS = 40
@@ -66,6 +77,8 @@ fun DataTable(
     onRowLongClick: ((Int) -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
+    // 点击单元格后弹窗展示的完整值（列名 to 值）；null 表示未打开
+    var inspectedCell by remember { mutableStateOf<Pair<String, String>?>(null) }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -184,6 +197,15 @@ fun DataTable(
                                 .width(columnWidths[colIndex])
                                 .border(1.dp, MaterialTheme.colorScheme.outline)
                                 .background(rowBgColor)
+                                // 单击单元格查看完整值；长按仍转发给行级长按（编辑/删除等操作）
+                                .combinedClickable(
+                                    onClick = {
+                                        if (cell.isNotEmpty()) {
+                                            inspectedCell = headers.getOrNull(colIndex).orEmpty() to cell
+                                        }
+                                    },
+                                    onLongClick = { onRowLongClick?.invoke(rowIndex) }
+                                )
                                 .padding(8.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
@@ -198,5 +220,36 @@ fun DataTable(
                 }
             }
         }
+    }
+
+    // 完整值对话框：内容可滚动、可选中复制，解决窄列省略号看不全的问题
+    inspectedCell?.let { (columnName, value) ->
+        AlertDialog(
+            onDismissRequest = { inspectedCell = null },
+            title = {
+                Text(
+                    text = columnName,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            text = {
+                SelectionContainer {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { inspectedCell = null }) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            }
+        )
     }
 }
