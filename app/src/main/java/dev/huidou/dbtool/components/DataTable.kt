@@ -19,12 +19,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** 列宽估算时只参考前 N 个字符，避免超长文本把列撑得过宽 */
+/** 列宽测量时只参考前 N 个字符，避免超长文本把列撑得过宽 */
 private const val MAX_COLUMN_REF_CHARS = 40
+/** 列宽下限：短列不必过宽 */
+private val MIN_COLUMN_WIDTH = 60.dp
+private val MIN_ROW_NUMBER_WIDTH = 48.dp
+/** 单元格左右内边距合计（左右各 8dp） */
+private val CELL_HORIZONTAL_PADDING = 16.dp
+
+/** 按实际字体测量单行文本渲染后的像素宽度；只测量前 MAX_COLUMN_REF_CHARS 个字符，空文本返回 0 */
+private fun TextMeasurer.singleLineWidthPx(
+    text: String,
+    style: TextStyle,
+    layoutDirection: LayoutDirection
+): Int {
+    if (text.isEmpty()) return 0
+    return measure(
+        text = text.take(MAX_COLUMN_REF_CHARS),
+        style = style,
+        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        maxLines = 1,
+        layoutDirection = layoutDirection
+    ).size.width
+}
 
 @Composable
 fun DataTable(
@@ -38,23 +66,40 @@ fun DataTable(
     onRowLongClick: ((Int) -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
-    
-    // 根据每列最长内容计算固定列宽，保证所有行列对齐；只参考前 MAX_COLUMN_REF_CHARS 个字符
-    val columnWidths = remember(headers, rows) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    // 测量用样式与实际渲染的 Text 保持一致，否则测量结果会有偏差
+    val cellTextStyle = MaterialTheme.typography.bodySmall
+    val headerTextStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+
+    // 用实际字体测量每列最宽内容（含表头）来计算固定列宽，保证所有行列对齐；
+    // 旧的按字符数估算不区分中英文宽度且忽略系统字体缩放，中文/大写文本会被过窄的列截断成省略号
+    val columnWidths = remember(headers, rows, textMeasurer, density, layoutDirection, cellTextStyle, headerTextStyle) {
+        val paddingPx = with(density) { CELL_HORIZONTAL_PADDING.roundToPx() }
         headers.indices.map { colIndex ->
-            val maxLen = maxOf(
-                headers[colIndex].length.coerceAtMost(MAX_COLUMN_REF_CHARS),
-                rows.maxOfOrNull { it.getOrNull(colIndex)?.length?.coerceAtMost(MAX_COLUMN_REF_CHARS) ?: 0 } ?: 0
-            )
-            // 每字符约 8dp，加上 24dp 内边距，最小 60dp（短列不必过宽）
-            maxOf((maxLen * 8 + 24).dp, 60.dp)
+            var maxWidthPx = textMeasurer.singleLineWidthPx(headers[colIndex], headerTextStyle, layoutDirection)
+            rows.forEach { row ->
+                val cellWidthPx = textMeasurer.singleLineWidthPx(
+                    row.getOrNull(colIndex).orEmpty(),
+                    cellTextStyle,
+                    layoutDirection
+                )
+                if (cellWidthPx > maxWidthPx) maxWidthPx = cellWidthPx
+            }
+            with(density) { maxOf((maxWidthPx + paddingPx).toDp(), MIN_COLUMN_WIDTH) }
         }
     }
-    // 行号列宽：按最大行号位数估算；未开启行号时为 0
-    val rowNumberWidth = remember(showRowNumber, rowNumberOffset, rows.size) {
+    // 行号列宽：按实际最大行号文本测量；未开启行号时为 0
+    val rowNumberWidth = remember(showRowNumber, rowNumberOffset, rows.size, textMeasurer, density, layoutDirection, cellTextStyle) {
         if (showRowNumber) {
-            val maxNumber = rowNumberOffset + rows.size
-            maxOf((maxNumber.toString().length * 8 + 24).dp, 48.dp)
+            val maxNumberPx = textMeasurer.singleLineWidthPx(
+                (rowNumberOffset + rows.size).toString(),
+                cellTextStyle,
+                layoutDirection
+            )
+            val paddingPx = with(density) { CELL_HORIZONTAL_PADDING.roundToPx() }
+            with(density) { maxOf((maxNumberPx + paddingPx).toDp(), MIN_ROW_NUMBER_WIDTH) }
         } else {
             0.dp
         }
