@@ -215,6 +215,8 @@ fun DataBrowserScreen(
                     showRowNumber = true,
                     // 跨页连续行号（从 1 开始）
                     rowNumberOffset = currentPage * pageSize,
+                    // 整行详情弹窗显示「第几页第几条」
+                    pageNumber = currentPage + 1,
                     onRowLongClick = { index ->
                         selectedRowIndex = index
                         showActionDialog = true

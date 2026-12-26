@@ -97,6 +97,7 @@
     <string name="title_data_browser">Data Browser</string>
     <string name="label_record_count">%d records</string>
     <string name="label_page_info">Page %1$d / %2$d</string>
+    <string name="label_record_position">Page %1$d, record %2$d (#%2$d)</string>
     <string name="action_prev_page">Previous</string>
     <string name="action_next_page">Next</string>
     <string name="label_page_size">%d rows per page</string>

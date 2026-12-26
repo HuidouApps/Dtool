@@ -98,6 +98,7 @@
     <string name="title_data_browser">数据浏览</string>
     <string name="label_record_count">共 %d 条记录</string>
     <string name="label_page_info">第 %1$d / %2$d 页</string>
+    <string name="label_record_position">第 %1$d 页第 %2$d 条 (#%2$d)</string>
     <string name="action_prev_page">上一页</string>
     <string name="action_next_page">下一页</string>
     <string name="label_page_size">每页 %d 行</string>

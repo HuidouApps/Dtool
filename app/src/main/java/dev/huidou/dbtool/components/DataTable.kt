@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,12 +74,14 @@ fun DataTable(
     showRowNumber: Boolean = false,
     /** 全局行号偏移：分页时传入当前页之前的总行数，使行号连续（从 1 开始） */
     rowNumberOffset: Int = 0,
+    /** 当前页码（从 1 开始）：用于详情弹窗标题显示「第几页第几条」 */
+    pageNumber: Int = 1,
     onRowClick: ((Int) -> Unit)? = null,
     onRowLongClick: ((Int) -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
-    // 点击单元格后弹窗展示的完整值（列名 to 值）；null 表示未打开
-    var inspectedCell by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // 点击单元格/行号后弹窗展示的整行数据（页码、全局条数序号、行内容）；null 表示未打开
+    var inspectedRow by remember { mutableStateOf<Triple<Int, Int, List<String>>?>(null) }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -180,6 +183,11 @@ fun DataTable(
                                 .width(rowNumberWidth)
                                 .border(1.dp, MaterialTheme.colorScheme.outline)
                                 .background(rowBgColor)
+                                // 行号列单击同样查看整行完整数据
+                                .combinedClickable(
+                                    onClick = { inspectedRow = Triple(pageNumber, rowNumberOffset + rowIndex + 1, row) },
+                                    onLongClick = { onRowLongClick?.invoke(rowIndex) }
+                                )
                                 .padding(8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -197,13 +205,9 @@ fun DataTable(
                                 .width(columnWidths[colIndex])
                                 .border(1.dp, MaterialTheme.colorScheme.outline)
                                 .background(rowBgColor)
-                                // 单击单元格查看完整值；长按仍转发给行级长按（编辑/删除等操作）
+                                // 单击单元格/行号查看整行完整数据；长按仍转发给行级长按（编辑/删除等操作）
                                 .combinedClickable(
-                                    onClick = {
-                                        if (cell.isNotEmpty()) {
-                                            inspectedCell = headers.getOrNull(colIndex).orEmpty() to cell
-                                        }
-                                    },
+                                    onClick = { inspectedRow = Triple(pageNumber, rowNumberOffset + rowIndex + 1, row) },
                                     onLongClick = { onRowLongClick?.invoke(rowIndex) }
                                 )
                                 .padding(8.dp),
@@ -222,31 +226,39 @@ fun DataTable(
         }
     }
 
-    // 完整值对话框：内容可滚动、可选中复制，解决窄列省略号看不全的问题
-    inspectedCell?.let { (columnName, value) ->
+    // 整行数据对话框：逐字段展示完整值，可滚动、可选中复制，解决窄列省略号看不全的问题
+    inspectedRow?.let { (page, recordNumber, row) ->
         AlertDialog(
-            onDismissRequest = { inspectedCell = null },
-            title = {
-                Text(
-                    text = columnName,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
+            onDismissRequest = { inspectedRow = null },
+            title = { Text(stringResource(R.string.label_record_position, page, recordNumber)) },
             text = {
                 SelectionContainer {
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyMedium,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 360.dp)
-                            .verticalScroll(rememberScrollState())
-                    )
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        headers.forEachIndexed { colIndex, header ->
+                            Column {
+                                Text(
+                                    text = header,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = row.getOrNull(colIndex).orEmpty(),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { inspectedCell = null }) {
+                TextButton(onClick = { inspectedRow = null }) {
                     Text(stringResource(R.string.action_confirm))
                 }
             }
